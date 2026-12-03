@@ -9,11 +9,34 @@ export type SeoImageVariant='image-text'|'single'|'grid';
 export const seoVariantLabels:Record<SeoImageVariant,string>={
  'image-text':'Слот с изображением и текстом',single:'Слот с одиночным изображением',grid:'Слот с сеткой изображений',
 };
-export type SeoImageItem={src:string;name:string;alt:string;title:string;caption:string;align:'left'|'center'|'right';height:number|null;width:number|null;fullWidth:boolean;href:string;newTab:boolean;nofollow:boolean};
+export type SeoImageItem={src:string;name:string;source?:'project'|'hub'|'placeholder';alt:string;title:string;caption:string;align:'left'|'center'|'right';height:number|null;width:number|null;fullWidth:boolean;href:string;newTab:boolean;nofollow:boolean};
 export type SeoImageSlotData={variant:SeoImageVariant;images:SeoImageItem[];text:string};
-export const blankSeoImage=(src:string,name:string):SeoImageItem=>({src,name,alt:'',title:'',caption:'',align:'left',height:null,width:null,fullWidth:false,href:'',newTab:false,nofollow:false});
+export const blankSeoImage=(src:string,name:string,source:SeoImageItem['source']='project'):SeoImageItem=>({src,name,source,alt:'',title:'',caption:'',align:'left',height:null,width:null,fullWidth:false,href:'',newTab:false,nofollow:false});
 const imageTypes=new Set(['image/png','image/jpeg','image/webp','image/gif']);
 const knownImages:{src:string;name:string}[]=[];
+const projectDemoImages=[
+ {src:'/images/seo-placeholders/7870a.png',name:'Изображение проекта'},
+ {src:'/images/seo-placeholders/85eaa.jpg',name:'Логотип 1XBET'},
+ {src:'/images/seo-placeholders/acdcf.png',name:'Логотип 1XBET на белом фоне'},
+ {src:'/images/seo-placeholders/football.png',name:'Футбол'},
+ {src:'/images/seo-placeholders/hockey.png',name:'Хоккей'},
+];
+const removedProjectDemoImages=new Set<string>();
+const hubImages=[{src:'/images/seo-placeholders/basketball.png',name:'Баскетбол'},{src:'/images/seo-placeholders/volleyball.png',name:'Волейбол'}];
+const placeholderGroups=[
+ {name:'Game_picture',items:[
+  {size:'Исходный',src:'/images/seo-placeholders/7870a.png'},
+  {size:'320 px',src:'/images/seo-placeholders/b5af9.png'},
+  {size:'240 px',src:'/images/seo-placeholders/39743.png'},
+  {size:'150 px',src:'/images/seo-placeholders/574b9.png'},
+ ]},
+ {name:'Provider_picture',items:[
+  {size:'Исходный',src:'/images/seo-placeholders/85eaa.jpg'},
+  {size:'320 px',src:'/images/seo-placeholders/acdcf.png'},
+  {size:'240 px',src:'/images/seo-placeholders/tennis.png'},
+  {size:'150 px',src:null},
+ ]},
+] as const;
 const validUrl=(value:string)=>{if(!value.trim())return true;try{return ['http:','https:'].includes(new URL(value).protocol);}catch{return false;}};
 const readImage=(file:File)=>new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('Не удалось прочитать изображение'));reader.onerror=()=>reject(new Error('Не удалось прочитать изображение'));reader.readAsDataURL(file);});
 
@@ -96,8 +119,9 @@ function SeoImageSettings({item,variant,onCancel,onSave}:{item:SeoImageItem;vari
  const numberField=(key:'height'|'width',label:string,disabled=false)=><label className="seo-image-field">{label}<span className="seo-image-number"><Input aria-label={label} inputMode="numeric" disabled={disabled} value={draft[key]??''} placeholder="Введите" onChange={event=>{const value=event.target.value;if(/^\d*$/.test(value)&&Number(value)<=10000)set(key,value?Number(value):null);}}/><span>px</span></span></label>;
  const switchField=(key:'fullWidth'|'newTab'|'nofollow',label:string,disabled=false)=><div className="seo-image-switch"><Switch size="small" aria-label={label} checked={draft[key]} disabled={disabled} onChange={checked=>set(key,checked)}/><span>{label}</span></div>;
  return <Modal open title="Настройка изображения" onCancel={onCancel} footer={null} width={857} zIndex={1200} destroyOnHidden className="seo-image-modal">
-  <div className="seo-image-settings-grid">
+  <div className={`seo-image-settings-grid${draft.source==='placeholder'?' is-placeholder':''}`}>
    <label className="seo-image-field">Alt изображения<Input aria-label="Alt изображения" value={draft.alt} placeholder="Введите" onChange={event=>set('alt',event.target.value)}/></label>
+   {draft.source==='placeholder'?null:<>
    <label className="seo-image-field">Заголовок<Input aria-label="Заголовок изображения" value={draft.title} placeholder="Введите" onChange={event=>set('title',event.target.value)}/></label>
    <label className="seo-image-field">Подпись изображения<Input aria-label="Подпись изображения" value={draft.caption} placeholder="Введите" onChange={event=>set('caption',event.target.value)}/></label>
    {variant==='grid'?null:<div className="seo-image-align"><span>Положение изображения</span><Segmented<'left'|'center'|'right'> block disabled={draft.fullWidth} value={draft.align} onChange={value=>set('align',value)} options={[{value:'left',label:<><img src="/icons/seo-left.svg" alt=""/>Слева</>},{value:'center',label:<><img src="/icons/seo-center.svg" alt=""/>По центру</>},{value:'right',label:<><img src="/icons/seo-right.svg" alt=""/>Справа</>}]}/></div>}
@@ -106,6 +130,7 @@ function SeoImageSettings({item,variant,onCancel,onSave}:{item:SeoImageItem;vari
    <div className="seo-image-link-row"><label className="seo-image-field">Ссылка для перехода по изображению<Input aria-label="Ссылка для перехода по изображению" status={validUrl(draft.href)?undefined:'error'} value={draft.href} placeholder="Введите" onChange={event=>set('href',event.target.value)}/></label>
     <div className="seo-image-switch-column">{switchField('newTab','Ссылка в новой вкладке',!draft.href.trim())}</div>
     <div className="seo-image-switch-column">{switchField('nofollow','Не учитывать ссылку для SEO',!draft.href.trim())}</div></div>
+   </>}
   </div>
   <div className="seo-image-footer"><Button onClick={onCancel}>Отменить</Button><Button type="primary" disabled={!validUrl(draft.href)} onClick={()=>onSave(draft)}>Применить</Button></div>
  </Modal>;
@@ -116,12 +141,18 @@ function SeoImageView({node,updateAttributes,deleteNode,editor,getPos}:NodeViewP
  const [open,setOpen]=useState(!attrs.images.length);
  const [draft,setDraft]=useState<SeoImageSlotData>(attrs);
  const [picker,setPicker]=useState<number|null>(null);
+ const [pickerTab,setPickerTab]=useState<'project'|'hub'|'placeholder'>('project');
+ const [failedPlaceholders,setFailedPlaceholders]=useState<Set<string>>(()=>new Set());
  const [settings,setSettings]=useState<number|null>(null);
  const [previewImage,setPreviewImage]=useState<{src:string;name:string}|null>(null);
  const [error,setError]=useState('');
  const [,refreshLibrary]=useState(0);
  const previewRef=useRef<HTMLDivElement>(null);
+ const panelRef=useRef<HTMLDivElement>(null);
+ const pickerRef=useRef<HTMLDivElement>(null);
  const [panelWidth,setPanelWidth]=useState(340);
+ const [pickerPlacement,setPickerPlacement]=useState<'above'|'below'>('below');
+ const [pickerMaxHeight,setPickerMaxHeight]=useState(680);
  const shown=open?draft:attrs;
  useLayoutEffect(()=>{
   if(shown.variant!=='image-text'||!previewRef.current)return;
@@ -145,15 +176,35 @@ function SeoImageView({node,updateAttributes,deleteNode,editor,getPos}:NodeViewP
   observer.observe(previewRef.current);
   return ()=>observer.disconnect();
  },[open]);
+ useLayoutEffect(()=>{
+  if(!open||picker===null)return;
+  const positionPicker=()=>{
+   const panel=panelRef.current,popup=pickerRef.current;
+   if(!panel||!popup)return;
+   const bounds=panel.getBoundingClientRect();
+   const above=Math.max(0,bounds.top-12),below=Math.max(0,window.innerHeight-bounds.bottom-12);
+   const needed=Math.min(popup.scrollHeight,680,window.innerHeight*.8);
+   const placement=below>=needed||below>=above?'below':'above';
+   const maxHeight=Math.max(96,Math.floor((placement==='below'?below:above)-4));
+   setPickerPlacement(current=>current===placement?current:placement);
+   setPickerMaxHeight(current=>current===maxHeight?current:maxHeight);
+  };
+  positionPicker();
+  const frame=requestAnimationFrame(positionPicker);
+  window.addEventListener('resize',positionPicker);
+  window.addEventListener('scroll',positionPicker,true);
+  return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',positionPicker);window.removeEventListener('scroll',positionPicker,true);};
+ },[open,picker,pickerTab,panelWidth]);
  const openPanel=()=>{if(open)return;setDraft(attrs);setError('');setOpen(true);};
  const cancel=()=>{setOpen(false);setPicker(null);if(!attrs.images.length)deleteNode();};
- const choose=(src:string,name:string)=>{setDraft(current=>{const images=[...current.images];const index=picker??images.length;images[index]=images[index]?.src===src?images[index]:blankSeoImage(src,name);return {...current,images};});setPicker(null);setError('');};
+ const choose=(src:string,name:string,source:SeoImageItem['source']='project')=>{setDraft(current=>{const images=[...current.images];const index=picker??images.length;images[index]=images[index]?.src===src&&images[index]?.source===source?images[index]:blankSeoImage(src,name,source);return {...current,images};});setPicker(null);setError('');};
  const upload=(file:File)=>{if(!imageTypes.has(file.type)){setError('Выберите PNG, JPEG, WebP или GIF');return false;}void readImage(file).then(src=>{knownImages.unshift({src,name:file.name});refreshLibrary(value=>value+1);choose(src,file.name);}).catch(()=>setError('Не удалось прочитать изображение'));return false;};
- const deleteFromLibrary=(src:string)=>{const index=knownImages.findIndex(image=>image.src===src);if(index>=0){knownImages.splice(index,1);refreshLibrary(value=>value+1);}};
+ const deleteFromLibrary=(src:string)=>{const index=knownImages.findIndex(image=>image.src===src);if(index>=0)knownImages.splice(index,1);else removedProjectDemoImages.add(src);refreshLibrary(value=>value+1);};
  const save=()=>{if(!draft.images.length){if(attrs.images.length)deleteNode();else setError('Добавьте изображение');return;}updateAttributes(draft);setOpen(false);setPicker(null);};
  const updateItem=(index:number,item:SeoImageItem)=>setDraft(current=>({...current,images:current.images.map((value,i)=>i===index?item:value)}));
  const removeItem=(index:number)=>setDraft(current=>({...current,images:current.images.filter((_,i)=>i!==index)}));
- const gallery=knownImages.filter((image,index,all)=>all.findIndex(other=>other.src===image.src)===index);
+ const gallery=[...knownImages,...projectDemoImages.filter(image=>!removedProjectDemoImages.has(image.src))].filter((image,index,all)=>all.findIndex(other=>other.src===image.src)===index);
+ const openPicker=(index:number)=>{setPicker(current=>current===index?null:index);setPickerTab('project');setError('');};
  const singleImage=shown.variant==='single'?shown.images[0]:undefined;
  const settingsButton=<button type="button" className="seo-image-preview-settings" aria-label="Настроить слот изображения" onMouseDown={event=>event.preventDefault()} onClick={openPanel}><img src="/icons/image-settings.svg" alt=""/></button>;
  const imageView=(item:SeoImageItem,index:number,withSettings=false)=>{
@@ -161,21 +212,27 @@ function SeoImageView({node,updateAttributes,deleteNode,editor,getPos}:NodeViewP
   const visual=item.href?<a href={item.href} target={item.newTab?'_blank':undefined} rel={[item.newTab?'noopener noreferrer':'',item.nofollow?'nofollow':''].filter(Boolean).join(' ')||undefined} onClick={event=>{if(open)event.preventDefault();}}>{picture}</a>:picture;
   return <figure key={`${index}-${item.src.slice(0,40)}`} className={`seo-image-figure${item.fullWidth?' is-full-width':''}${item.fullWidth&&item.height===null?' has-auto-height':''}`} data-align={item.align}>{withSettings?<div className="seo-image-picture">{visual}{settingsButton}</div>:visual}{item.caption&&<figcaption>{item.caption}</figcaption>}</figure>;
  };
- const panel=<div className={`seo-image-panel seo-image-${draft.variant}`} role="dialog" aria-label={seoVariantLabels[draft.variant]} style={{width:panelWidth}}>
+ const panel=<div ref={panelRef} className={`seo-image-panel seo-image-${draft.variant}`} role="dialog" aria-label={seoVariantLabels[draft.variant]} style={{width:panelWidth}}>
    <h2>{seoVariantLabels[draft.variant]}</h2>
    <div className="seo-image-panel-rows">
     {draft.images.map((item,index)=><div className={`seo-image-upload-row${settings===index?' is-editing':''}`} key={`${index}-${item.src.slice(0,32)}`}>
-     <button type="button" className="seo-image-file-name" title={item.name} onClick={()=>{setPicker(current=>current===index?null:index);setError('');}}><img src="/icons/seo-paperclip.svg" alt=""/>{item.name}</button>
+     <button type="button" className="seo-image-file-name" title={item.name} onClick={()=>openPicker(index)}><img src="/icons/seo-paperclip.svg" alt=""/>{item.name}</button>
      <button type="button" aria-label={`Настроить изображение ${index+1}`} onClick={()=>{setPicker(null);setSettings(index);}}><img src="/icons/seo-setting.svg" alt=""/></button>
      <button type="button" aria-label={`Удалить изображение ${index+1}`} onClick={()=>removeItem(index)}><img src="/icons/seo-delete.svg" alt=""/></button>
     </div>)}
-    {draft.images.length<(draft.variant==='grid'?4:1)&&<div className="seo-image-add-row"><button type="button" className="seo-image-add" onClick={()=>{setPicker(current=>current===draft.images.length?null:draft.images.length);setError('');}}><img src="/icons/seo-plus.svg" alt=""/>Добавить изображение</button><button type="button" aria-label="Настроить пустое изображение" disabled><img src="/icons/seo-setting.svg" alt=""/></button><button type="button" aria-label="Удалить пустое изображение" disabled><img src="/icons/seo-delete.svg" alt=""/></button></div>}
+    {draft.images.length<(draft.variant==='grid'?4:1)&&<div className="seo-image-add-row"><button type="button" className="seo-image-add" onClick={()=>openPicker(draft.images.length)}><img src="/icons/seo-plus.svg" alt=""/>Добавить изображение</button><button type="button" aria-label="Настроить пустое изображение" disabled><img src="/icons/seo-setting.svg" alt=""/></button><button type="button" aria-label="Удалить пустое изображение" disabled><img src="/icons/seo-delete.svg" alt=""/></button></div>}
    </div>
    {error&&<div className="seo-image-error" role="alert">{error}</div>}
    <div className="seo-image-footer"><Button onClick={cancel}>Отменить</Button><Button type="primary" disabled={!draft.images.length&&!attrs.images.length} onClick={save}>{!draft.images.length&&attrs.images.length?'Удалить слот':'Применить'}</Button></div>
-   {picker!==null&&<div className="seo-image-picker" role="dialog" aria-label="Выбор изображения">
-    <Upload accept="image/png,image/jpeg,image/webp,image/gif" beforeUpload={upload} showUploadList={false}><button type="button" className="seo-image-picker-upload"><img src="/icons/seo-plus.svg" alt=""/>Загрузить</button></Upload>
-    {gallery.map((item,index)=>{const selected=draft.images[picker]?.src===item.src;return <div className={`seo-image-picker-item${selected?' is-selected':''}`} key={`${index}-${item.src.slice(0,20)}`}><img src={item.src} alt={item.name}/><button type="button" className="seo-image-picker-select" aria-label={`Выбрать ${item.name}`} aria-pressed={selected} onClick={()=>choose(item.src,item.name)}/><div className="seo-image-picker-actions"><button type="button" aria-label={`Просмотреть ${item.name}`} onClick={()=>setPreviewImage(item)}><img src="/icons/seo-gallery-eye.svg" alt=""/></button><button type="button" aria-label={`Удалить ${item.name} из библиотеки`} onClick={()=>deleteFromLibrary(item.src)}><img src="/icons/seo-gallery-delete.svg" alt=""/></button></div></div>;})}
+   {picker!==null&&<div ref={pickerRef} className={`seo-image-picker is-${pickerPlacement}`} role="dialog" aria-label="Выбор изображения" style={{maxHeight:pickerMaxHeight}}>
+    <h3>Добавить изображение</h3>
+    <Segmented<'project'|'hub'|'placeholder'> block value={pickerTab} onChange={value=>setPickerTab(value)} options={[{value:'project',label:'Загрузить или выбрать из проекта'},{value:'hub',label:'Доступные в хабе'},{value:'placeholder',label:'Добавить плейсхолдер'}]}/>
+    {pickerTab==='project'&&<div className="seo-image-picker-gallery">
+     <Upload accept="image/png,image/jpeg,image/webp,image/gif" beforeUpload={upload} showUploadList={false}><button type="button" className="seo-image-picker-upload"><img src="/icons/seo-plus.svg" alt=""/>Загрузить</button></Upload>
+     {gallery.map((item,index)=>{const selected=draft.images[picker]?.src===item.src;return <div className={`seo-image-picker-item${selected?' is-selected':''}`} key={`${index}-${item.src.slice(0,20)}`}><img src={item.src} alt={item.name}/><button type="button" className="seo-image-picker-select" aria-label={`Выбрать ${item.name}`} aria-pressed={selected} onClick={()=>choose(item.src,item.name)}/><div className="seo-image-picker-actions"><button type="button" aria-label={`Просмотреть ${item.name}`} onClick={()=>setPreviewImage(item)}><img src="/icons/seo-gallery-eye.svg" alt=""/></button><button type="button" aria-label={`Удалить ${item.name} из библиотеки`} onClick={()=>deleteFromLibrary(item.src)}><img src="/icons/seo-gallery-delete.svg" alt=""/></button></div></div>;})}
+    </div>}
+    {pickerTab==='hub'&&<div className="seo-image-picker-gallery">{hubImages.map(item=><button type="button" className={`seo-image-picker-item${draft.images[picker]?.src===item.src?' is-selected':''}`} key={item.src} title={item.name} aria-label={`Выбрать ${item.name} из хаба`} onClick={()=>choose(item.src,item.name,'hub')}><img src={item.src} alt=""/></button>)}</div>}
+    {pickerTab==='placeholder'&&<div className="seo-image-placeholder-groups">{placeholderGroups.map(group=><section className="seo-image-placeholder-group" key={group.name}><h4>{group.name}</h4><div className="seo-image-placeholder-grid">{group.items.map(item=>{const unavailable=!item.src||failedPlaceholders.has(item.src);return <Tooltip key={item.size} title={unavailable?'Изображение недоступно и не будет отображаться на странице':null}><button type="button" className={`seo-image-placeholder-option${draft.images[picker]?.src===item.src&&item.src?' is-selected':''}${unavailable?' is-unavailable':''}`} aria-disabled={unavailable} aria-label={`${group.name}, ${item.size}${unavailable?', недоступно':''}`} onClick={()=>{if(!unavailable&&item.src)choose(item.src,`${group.name} · ${item.size}`,'placeholder');}}><span className="seo-image-placeholder-tile"><img src={unavailable?'/images/seo-placeholders/04484.png':item.src!} alt="" onError={()=>{if(item.src)setFailedPlaceholders(current=>new Set(current).add(item.src));}}/></span><span>{item.size}</span></button></Tooltip>;})}</div></section>)}</div>}
    </div>}
   </div>;
  return <NodeViewWrapper as="div" className={`seo-image-slot seo-image-${shown.variant}${open?' is-open':''}`} data-seo-image-slot="">

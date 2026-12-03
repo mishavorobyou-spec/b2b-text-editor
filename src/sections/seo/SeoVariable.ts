@@ -3,7 +3,9 @@ import {Plugin, TextSelection} from '@tiptap/pm/state';
 import type {EditorView} from '@tiptap/pm/view';
 import {isSeoVariable, seoVariableText} from './seoVariables';
 
-export const variablePattern=/\{\{([A-Za-z_][A-Za-z0-9_.:-]*)\}\}/g;
+export const variablePattern=/\{\{([^{}\r\n]+)\}\}/g;
+type SeoVariableKind='custom'|'system';
+const variableKind=(value:unknown):SeoVariableKind=>value==='system'?'system':'custom';
 
 function variableAt(view:EditorView, element:HTMLElement){
  const position=view.posAtDOM(element,0);
@@ -14,9 +16,9 @@ function variableAt(view:EditorView, element:HTMLElement){
 export const SeoVariable=Node.create<{enabled:boolean}>({
  name:'seoVariable',group:'inline',inline:true,atom:true,selectable:true,
  addOptions(){return {enabled:false};},
- addAttributes(){return {name:{default:''}};},
- parseHTML(){return [{tag:'span[data-seo-variable]',getAttrs:element=>{const name=(element as HTMLElement).dataset.seoVariable??'';return isSeoVariable(name)?{name}:false;}}];},
- renderHTML({node}){const name=String(node.attrs.name);return ['span',{'data-seo-variable':name,class:'seo-variable seo-variable-inline',contenteditable:'false',draggable:'true'},['img',{src:'/icons/seo-variable-drag.svg',alt:'',draggable:'false'}],name];},
+ addAttributes(){return {name:{default:''},kind:{default:'custom'}};},
+ parseHTML(){return [{tag:'span[data-seo-variable]',getAttrs:element=>{const {seoVariable:name,seoVariableKind:kind}=(element as HTMLElement).dataset;return name&&isSeoVariable(name)?{name,kind:variableKind(kind)}:false;}}];},
+ renderHTML({node}){const name=String(node.attrs.name),kind=variableKind(node.attrs.kind);return ['span',{'data-seo-variable':name,'data-seo-variable-kind':kind,class:`seo-variable seo-variable-inline${kind==='custom'?' is-custom':''}`,contenteditable:'false',draggable:'true'},['img',{src:'/icons/seo-variable-drag.svg',alt:'',draggable:'false'}],name];},
  renderText({node}){return seoVariableText(String(node.attrs.name));},
  addProseMirrorPlugins(){if(!this.options.enabled)return [];const type=this.type;let draggedPosition:number|null=null;return [new Plugin({
   view(view){const dropOutside=(event:DragEvent)=>{
@@ -34,11 +36,11 @@ export const SeoVariable=Node.create<{enabled:boolean}>({
    const matches:{from:number;to:number;name:string}[]=[];
    newState.doc.descendants((node,position)=>{
     if(!node.isText)return;
-    for(const match of node.text!.matchAll(variablePattern))if(isSeoVariable(match[1]))matches.push({from:position+match.index!,to:position+match.index!+match[0].length,name:match[1]});
+    for(const match of node.text!.matchAll(variablePattern))if(isSeoVariable(match[1]))matches.push({from:position+match.index!,to:position+match.index!+match[0].length,name:match[1].trim()});
    });
    if(!matches.length)return null;
    const transaction=newState.tr;
-   for(const match of matches.reverse())transaction.replaceWith(match.from,match.to,type.create({name:match.name}));
+   for(const match of matches.reverse())transaction.replaceWith(match.from,match.to,type.create({name:match.name,kind:'custom'}));
    return transaction;
   },
   props:{
@@ -51,6 +53,7 @@ export const SeoVariable=Node.create<{enabled:boolean}>({
     draggedPosition=position;
     const name=element.dataset.seoVariable??'';
     event.dataTransfer?.setData('application/x-b2b-seo-variable',name);
+    event.dataTransfer?.setData('application/x-b2b-seo-variable-kind',variableKind(element.dataset.seoVariableKind));
     event.dataTransfer?.setData('text/plain',seoVariableText(name));
     if(event.dataTransfer)event.dataTransfer.effectAllowed='move';
     return true;
@@ -67,6 +70,7 @@ export const SeoVariable=Node.create<{enabled:boolean}>({
    handleDrop(view,event){
   const name=event.dataTransfer?.getData('application/x-b2b-seo-variable');
   if(!name||!isSeoVariable(name))return false;
+  const kind=variableKind(event.dataTransfer?.getData('application/x-b2b-seo-variable-kind'));
   const position=view.posAtCoords({left:event.clientX,top:event.clientY})?.pos;
   if(position===undefined||!view.state.doc.resolve(position).parent.inlineContent)return false;
   event.preventDefault();
@@ -76,7 +80,7 @@ export const SeoVariable=Node.create<{enabled:boolean}>({
    transaction.delete(draggedPosition,draggedPosition+1);
   }
   const insertion=transaction.mapping.map(position);
-  transaction.insert(insertion,type.create({name}));
+  transaction.insert(insertion,type.create({name,kind}));
   transaction.setSelection(TextSelection.create(transaction.doc,insertion+1));
   draggedPosition=null;
   view.dispatch(transaction.scrollIntoView());view.focus();return true;

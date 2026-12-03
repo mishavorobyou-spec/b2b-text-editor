@@ -13,7 +13,7 @@ type SeoField='title'|'description'|'h1'|'content'|'faqTitle'|'question1'|'answe
 type SeoInlineField=Exclude<SeoField,'content'|'answer1'|'answer2'>;
 type SeoValues=Record<SeoField,string>;
 const initialValues:SeoValues={title:'Ставки на спорт онлайн – {{partner_name}}',description:'Ставки на спорт онлайн – {{partner_name}}',h1:'Ставки на спорт онлайн – {{partner_name}}',content:'Ведущий онлайн оператор {{partner_name}} удивляет своих поклонников обширной линией и разнообразием спортивных дисциплин. Беттинг платформа идет в ногу со временем и предлагает клиентам оформлять ставки на новые виды.\n\nФункциональный и удобный в использовании официальный веб-сайт компании позволит быстро и легко оформить выгодные ставки на нарды.',faqTitle:'FAQ – {{partner_name}}',question1:'Как создать аккаунт {{partner_name}}?',answer1:'Чтобы создать аккаунт {{partner_name}}, бетторам нужно зайти на официальный сайт и в правом верхнем углу выбрать пункт «Регистрация».',question2:'',answer2:''};
-const seoAnswerTools:ToolOrderItem[]=['textType','builtin-format','bold','italic','underline','strike','clear','builtin-paragraph','alignment','orderedList','bulletList','builtin-insert','link','table','image','content','builtin-edit','undo','redo'];
+const seoAnswerTools:ToolOrderItem[]=['textType','builtin-format','bold','italic','underline','strike','clear','builtin-paragraph','alignment','orderedList','bulletList','builtin-insert','link','table','image','seoImage','content','builtin-edit','undo','redo'];
 
 function SeoTagInput({label,value,onChange,editorRef,onFocusEditor}:{label:string;value:string;onChange:(value:string)=>void;editorRef:{current:TiptapEditor|null};onFocusEditor:()=>void}){
  return <div className="seo-tag-input" role="group" aria-label={label} onFocusCapture={onFocusEditor} onKeyDownCapture={event=>{if(event.key==='Enter')event.preventDefault();}} onPasteCapture={event=>{const text=event.clipboardData.getData('text/plain');if(!text)return;event.preventDefault();editorRef.current?.chain().focus().insertContent(text.replace(/\s*\n\s*/g,' ')).run();}}>
@@ -21,7 +21,7 @@ function SeoTagInput({label,value,onChange,editorRef,onFocusEditor}:{label:strin
  </div>;
 }
 
-export function SeoModules(){
+export function SeoModules({imageMode}:{imageMode:'standard'|'seo'}){
  const [values,setValues]=useState<SeoValues>(initialValues);
  const [query,setQuery]=useState('');
  const [filter,setFilter]=useState<'all'|'system'|'custom'|'date'>('all');
@@ -37,12 +37,12 @@ export function SeoModules(){
  const secondAnswerEditor=useRef<TiptapEditor|null>(null);
  const update=(field:SeoField,value:string)=>setValues(current=>({...current,[field]:value}));
  const inlineField=(field:SeoInlineField,label:string)=><SeoTagInput label={label} value={values[field]} onChange={value=>update(field,value)} editorRef={inlineEditors.current[field]} onFocusEditor={()=>{activeEditor.current=inlineEditors.current[field].current;activeAnswer.current=null;}}/>;
- const insertAtCursor=(name:string)=>{
+ const insertAtCursor=(name:string,custom=false)=>{
   const editor=activeEditor.current??contentEditor.current;
-  editor?.chain().focus().insertContent({type:'seoVariable',attrs:{name}}).run();
+  editor?.chain().focus().insertContent({type:'seoVariable',attrs:{name,kind:custom?'custom':'system'}}).run();
  };
  const matches=(name:string)=>name.toLocaleLowerCase().includes(query.toLocaleLowerCase());
- const tag=(name:string,group?:SeoDateGroup,custom=false)=><span className="seo-variable-row" key={name}><Tooltip title={name.includes('::')?'Пример: 22.09.2025 09:59':'Перетащите в поле или нажмите для вставки'}><button type="button" className={`seo-variable${custom?' is-custom':''}${dragging===name?' is-dragging':''}${group===activeGroup?' is-active':''}`} draggable aria-label={`Тег ${name}`} onClick={()=>insertAtCursor(name)} onDragStart={event=>{event.dataTransfer.setData('text/plain',seoVariableText(name));event.dataTransfer.setData('application/x-b2b-seo-variable',name);event.dataTransfer.effectAllowed='copy';setDragging(name);}} onDragEnd={()=>setDragging('')}><img src={group===activeGroup?'/icons/seo-variable-drag-active.svg':'/icons/seo-variable-drag.svg'} alt="" draggable={false}/>{name}</button></Tooltip>{group&&<button type="button" className="seo-variable-expand" aria-label={`Показать варианты ${name}`} aria-expanded={activeGroup===group} onClick={()=>setActiveGroup(group)}><img src="/icons/seo-variable-expand.svg" alt=""/></button>}</span>;
+ const tag=(name:string,group?:SeoDateGroup,custom=false)=><span className="seo-variable-row" key={name}><Tooltip title={name.includes('::')?'Пример: 22.09.2025 09:59':'Перетащите в поле или нажмите для вставки'}><button type="button" className={`seo-variable${custom?' is-custom':''}${dragging===name?' is-dragging':''}${group===activeGroup?' is-active':''}`} draggable aria-label={`Тег ${name}`} onClick={()=>insertAtCursor(name,custom)} onDragStart={event=>{event.dataTransfer.setData('text/plain',seoVariableText(name));event.dataTransfer.setData('application/x-b2b-seo-variable',name);event.dataTransfer.setData('application/x-b2b-seo-variable-kind',custom?'custom':'system');event.dataTransfer.effectAllowed='copy';setDragging(name);}} onDragEnd={()=>setDragging('')}><img src={group===activeGroup?'/icons/seo-variable-drag-active.svg':'/icons/seo-variable-drag.svg'} alt="" draggable={false}/>{name}</button></Tooltip>{group&&<button type="button" className="seo-variable-expand" aria-label={`Показать варианты ${name}`} aria-expanded={activeGroup===group} onClick={()=>setActiveGroup(group)}><img src="/icons/seo-variable-expand.svg" alt=""/></button>}</span>;
  const variants=seoGroupVariables(activeGroup);
  const showSystem=filter==='all'||filter==='system';
  const showCustom=filter==='all'||filter==='custom';
@@ -57,13 +57,13 @@ export function SeoModules(){
     <h2>Контент</h2>
     <div className="seo-meta-fields"><label>Title{inlineField('title','Title')}</label><label>Description{inlineField('description','Description')}</label></div>
     <label className="seo-h1-field">H1{inlineField('h1','H1')}</label>
-    <div className="seo-content-editor"><span>Content</span><div onFocusCapture={()=>{activeAnswer.current='content';activeEditor.current=contentEditor.current;}}><TextEditor value={values.content} onChange={value=>update('content',value)} placeholder="Введите" layout="One" density="High" tools="Short" iconSize={20} section="seo" toolOrder={seoAnswerTools} customMode seoVariables editorRef={contentEditor}/></div></div>
+    <div className="seo-content-editor"><span>Content</span><div onFocusCapture={()=>{activeAnswer.current='content';activeEditor.current=contentEditor.current;}}><TextEditor value={values.content} onChange={value=>update('content',value)} placeholder="Введите" layout="One" density="High" tools="Short" iconSize={20} section="seo" imageMode={imageMode} toolOrder={seoAnswerTools} customMode seoVariables editorRef={contentEditor}/></div></div>
     <h2>FAQ</h2>
     <label className="seo-faq-heading">Заголовок для FAQ{inlineField('faqTitle','Заголовок для FAQ')}</label>
     {([1,2] as const).map(index=><article className="seo-question-card" key={index}>
      <header><HolderOutlined/><strong>Блок вопроса</strong><DeleteOutlined className="seo-card-delete" aria-hidden="true"/></header>
      <label>Вопрос{inlineField(`question${index}`,`Вопрос ${index}`)}</label>
-     <div className="seo-answer-field"><span>Ответ</span><div className="seo-answer-editor" onFocusCapture={()=>{activeAnswer.current=index;activeEditor.current=(index===1?firstAnswerEditor:secondAnswerEditor).current;}}><TextEditor value={values[`answer${index}`]} onChange={value=>update(`answer${index}`,value)} placeholder="Textarea" layout="One" density="High" tools="Short" iconSize={20} section="seo" toolOrder={seoAnswerTools} customMode seoVariables editorRef={index===1?firstAnswerEditor:secondAnswerEditor}/></div></div>
+     <div className="seo-answer-field"><span>Ответ</span><div className="seo-answer-editor" onFocusCapture={()=>{activeAnswer.current=index;activeEditor.current=(index===1?firstAnswerEditor:secondAnswerEditor).current;}}><TextEditor value={values[`answer${index}`]} onChange={value=>update(`answer${index}`,value)} placeholder="Textarea" layout="One" density="High" tools="Short" iconSize={20} section="seo" imageMode={imageMode} toolOrder={seoAnswerTools} customMode seoVariables editorRef={index===1?firstAnswerEditor:secondAnswerEditor}/></div></div>
     </article>)}
    </div>
    <aside className="seo-variable-panel" aria-label="Разрешенные переменные"><div className="seo-variable-heading"><strong>Разрешенные переменные</strong><span>Перетащите необходимые теги в поля контента и FAQ</span></div>

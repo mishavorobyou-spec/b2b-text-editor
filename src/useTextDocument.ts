@@ -62,12 +62,12 @@ const emptyInline:InlineFormat={bold:false,italic:false,underline:false,strike:f
 const emptyParagraph:ParagraphFormat={alignment:'left',canShiftRight:false,canShiftLeft:false};
 const plainDocument=(value:string,seoVariables=false)=>({type:'doc',content:value.split('\n').map(text=>{
  if(!seoVariables||!text)return {type:'paragraph',content:text?[{type:'text',text}]:[]};
- const content:{type:string;text?:string;attrs?:{name:string}}[]=[];
+ const content:{type:string;text?:string;attrs?:{name:string;kind:'custom'}}[]=[];
  let start=0;
  for(const match of text.matchAll(variablePattern)){
   if(!isSeoVariable(match[1]))continue;
   if(match.index!>start)content.push({type:'text',text:text.slice(start,match.index)});
-  content.push({type:'seoVariable',attrs:{name:match[1]}});
+  content.push({type:'seoVariable',attrs:{name:match[1].trim(),kind:'custom'}});
   start=match.index!+match[0].length;
  }
  if(start<text.length)content.push({type:'text',text:text.slice(start)});

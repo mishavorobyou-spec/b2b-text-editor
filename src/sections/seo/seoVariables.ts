@@ -7,5 +7,6 @@ export const seoDateFormats=['Y.m.d','Y-m-d','Y/m/d','Y.m.d H:i','Y-m-d H:i','Y/
 export type SeoDateGroup='date'|'match_date';
 export const seoGroupVariables=(group:SeoDateGroup)=>seoDateFormats.map(format=>`${group}::${format}`);
 export const seoAllVariables=[...seoSystemVariables,...seoCustomVariables,...seoLegacyVariables,...seoDateGroupRoots,...seoGroupVariables('date'),...seoGroupVariables('match_date')];
-export const isSeoVariable=(name:string)=>seoAllVariables.includes(name);
+// The catalog is a suggestion list; manually entered placeholders may have any nonempty name.
+export const isSeoVariable=(name:string)=>Boolean(name.trim())&&!/[{}\r\n]/.test(name);
 export const seoVariableText=(name:string)=>`{{${name}}}`;
