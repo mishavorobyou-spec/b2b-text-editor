@@ -20,6 +20,7 @@ body{margin:0;background:#fff;color:#262626;font-family:Inter,sans-serif;font-si
 .footer-title{font-size:16px;font-weight:500;white-space:nowrap;}
 .version{font-size:12px;color:#8c8c8c;white-space:nowrap;}
 .stand-footer .ant-btn{flex:none;}
+.footer-configuration{display:flex;align-items:center;gap:10px;}.footer-configuration label{font-size:12px;color:#595959;}.footer-configuration .ant-select{min-width:180px;}
 .settings-drawer .ant-drawer-body{padding:20px 24px 28px;overflow-y:auto;}
 .settings{display:flex;flex-direction:column;gap:18px;}
 .settings .stand-control{display:flex;flex-direction:column;gap:9px;color:#595959;font-size:12px;}
@@ -62,6 +63,7 @@ body{margin:0;background:#fff;color:#262626;font-family:Inter,sans-serif;font-si
  .version{display:none;}
  .footer-title{font-size:14px;}
  .stand-footer .ant-btn{padding:0 10px;margin-left:auto;}
+ .footer-configuration{width:100%;flex-wrap:wrap;}.footer-configuration .ant-select{min-width:150px;flex:1;}.footer-configuration .ant-btn{margin-left:0;}
  .settings-drawer .ant-drawer-body{padding:16px;}
 }
 @media(max-width:400px){

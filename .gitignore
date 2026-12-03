@@ -2,3 +2,9 @@ node_modules/
 dist/
 .sites-runtime/
 .vite-*.log
+.pnpm-store/
+.vercel/
+.env
+.env.*
+!.env.example
+.DS_Store

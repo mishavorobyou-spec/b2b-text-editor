@@ -11,6 +11,9 @@ import {EditorImage, type EditorImageData} from './EditorImage';
 import {EditorVideo, type EditorVideoData} from './EditorVideo';
 import {CenterImageWrap, alignMediaAtBlockStart, convertImageToCenterWrap, convertVideoToCenterWrap} from './CenterImageWrap';
 import {SeoImageSlot, type SeoImageVariant} from './SeoImageSlot';
+import {ContentElement, contentElementNode, type ContentElementKind} from './ContentElement';
+import {SeoVariable,variablePattern} from './sections/seo/SeoVariable';
+import {isSeoVariable} from './sections/seo/seoVariables';
 
 export type InlineFormat = {bold:boolean;italic:boolean;underline:boolean;strike:boolean;code:boolean};
 export type InlineTool = keyof InlineFormat|'clear';
@@ -57,7 +60,19 @@ const LinkSelectionPreview=Extension.create({
 const headingSizes:Record<number,string>={1:'38',2:'30',3:'24',4:'20',5:'16'};
 const emptyInline:InlineFormat={bold:false,italic:false,underline:false,strike:false,code:false};
 const emptyParagraph:ParagraphFormat={alignment:'left',canShiftRight:false,canShiftLeft:false};
-const plainDocument=(value:string)=>({type:'doc',content:value.split('\n').map(text=>({type:'paragraph',content:text?[{type:'text',text}]:[]}))});
+const plainDocument=(value:string,seoVariables=false)=>({type:'doc',content:value.split('\n').map(text=>{
+ if(!seoVariables||!text)return {type:'paragraph',content:text?[{type:'text',text}]:[]};
+ const content:{type:string;text?:string;attrs?:{name:string}}[]=[];
+ let start=0;
+ for(const match of text.matchAll(variablePattern)){
+  if(!isSeoVariable(match[1]))continue;
+  if(match.index!>start)content.push({type:'text',text:text.slice(start,match.index)});
+  content.push({type:'seoVariable',attrs:{name:match[1]}});
+  start=match.index!+match[0].length;
+ }
+ if(start<text.length)content.push({type:'text',text:text.slice(start)});
+ return {type:'paragraph',content};
+})});
 
 function foldText(value:string,options:SearchOptions){
  let result='',offset=0;
@@ -303,11 +318,11 @@ function selectionParagraph(editor:Editor):ParagraphFormat{
  return {alignment:(one(alignments) as TextAlignment|undefined)??'left',list,lineSpacing:one(lineSpacings),paragraphSpacing:one(paragraphSpacings),canShiftRight:editor.can().chain().sinkListItem('listItem').run(),canShiftLeft:listItemDepth>1&&editor.can().chain().liftListItem('listItem').run()};
 }
 
-export function useTextDocument({value,onChange,disabled,placeholder,onFocus,onBlur}:{value:string;onChange:(v:string)=>void;disabled:boolean;placeholder:string;onFocus:()=>void;onBlur:()=>void}){
+export function useTextDocument({value,onChange,disabled,placeholder,onFocus,onBlur,seoVariables=false}:{value:string;onChange:(v:string)=>void;disabled:boolean;placeholder:string;onFocus:()=>void;onBlur:()=>void;seoVariables?:boolean}){
  const lastEditorText=useRef(value);
  const editor=useEditor({
-  extensions:[StarterKit.configure({heading:{levels:[1,2,3,4,5]},bold:{},italic:{},strike:{},underline:{},code:{},codeBlock:false,blockquote:false,bulletList:{},orderedList:{},listItem:{},listKeymap:{},horizontalRule:false,link:{openOnClick:false,autolink:false,linkOnPaste:false,HTMLAttributes:{rel:'noopener noreferrer'}},trailingNode:false}),ProtectedEditorImages,ParagraphStyles,SearchHighlight,LinkSelectionPreview,AnchorTag,EditorImage,EditorVideo,CenterImageWrap,SeoImageSlot,TextStyle,FontFamily,FontSize,Color,UnderlineColor,TableKit.configure({table:{resizable:true,renderWrapper:true,cellMinWidth:120,View:BorderAwareTableView}}),TableAttributes,ColorAttributes,MediaBoundaryParagraphs],
-  content:plainDocument(value),editable:!disabled,
+  extensions:[StarterKit.configure({heading:{levels:[1,2,3,4,5]},bold:{},italic:{},strike:{},underline:{},code:{},codeBlock:false,blockquote:false,bulletList:{},orderedList:{},listItem:{},listKeymap:{},horizontalRule:false,link:{openOnClick:false,autolink:false,linkOnPaste:false,HTMLAttributes:{rel:'noopener noreferrer'}},trailingNode:false}),ProtectedEditorImages,ParagraphStyles,SearchHighlight,LinkSelectionPreview,AnchorTag,EditorImage,EditorVideo,CenterImageWrap,SeoImageSlot,ContentElement,SeoVariable.configure({enabled:seoVariables}),TextStyle,FontFamily,FontSize,Color,UnderlineColor,TableKit.configure({table:{resizable:true,renderWrapper:true,cellMinWidth:120,View:BorderAwareTableView}}),TableAttributes,ColorAttributes,MediaBoundaryParagraphs],
+  content:plainDocument(value,seoVariables),editable:!disabled,
   editorProps:{attributes:state=>{
    const first=state.doc.firstChild;
    const isEmpty=state.doc.childCount===1&&Boolean(first?.isTextblock)&&first?.content.size===0;
@@ -338,9 +353,9 @@ export function useTextDocument({value,onChange,disabled,placeholder,onFocus,onB
  useEffect(()=>{if(editor&&editor.isEditable===disabled)editor.setEditable(!disabled,false);},[editor,disabled]);
  useEffect(()=>{
   if(!editor||value===lastEditorText.current)return;
-  if(value!==editor.getText({blockSeparator:'\n'}))editor.commands.setContent(plainDocument(value),{emitUpdate:false});
+  if(value!==editor.getText({blockSeparator:'\n'}))editor.commands.setContent(plainDocument(value,seoVariables),{emitUpdate:false});
   lastEditorText.current=value;
- },[editor,value]);
+ },[editor,value,seoVariables]);
  const apply=(tool:FormatTool,value:string)=>{
   if(!editor||disabled)return;
   const command=editor.chain().focus();
@@ -504,5 +519,9 @@ export function useTextDocument({value,onChange,disabled,placeholder,onFocus,onB
    return document.execCommand(action);
   }
  };
- return {editor,format,inline,paragraph,link,table,colors,selectedImage,selectedVideo,apply,applyInline,insertSymbol,applyColor,applyParagraph,applyLink,setLinkSelectionPreview,createAnchor,deleteAnchor,renameAnchor,updateLinks,insertTable,applyTable,insertImage,insertVideo,insertSeoImageSlot,search,replaceSearch,clearSearch,editingAction};
+ const insertContentElement=(kind:ContentElementKind)=>{
+  if(!editor||disabled)return false;
+  return editor.chain().focus().insertContentAt(editor.state.selection.to,contentElementNode(kind,seoVariables?'center':'left')).run();
+ };
+ return {editor,format,inline,paragraph,link,table,colors,selectedImage,selectedVideo,apply,applyInline,insertSymbol,applyColor,applyParagraph,applyLink,setLinkSelectionPreview,createAnchor,deleteAnchor,renameAnchor,updateLinks,insertTable,applyTable,insertImage,insertVideo,insertSeoImageSlot,insertContentElement,search,replaceSearch,clearSearch,editingAction};
 }

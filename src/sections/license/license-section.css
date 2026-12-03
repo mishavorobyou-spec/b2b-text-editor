@@ -1,0 +1,27 @@
+.license-section{display:flex;flex-direction:column;gap:24px;padding:24px;background:#fff;color:rgba(0,0,0,.88);font:14px/22px Inter,sans-serif}
+.license-section h1{margin:0;color:#1f1f20;font:600 24px/32px Inter,sans-serif}
+.license-section h2{margin:0;font:600 16px/24px Inter,sans-serif}
+.license-section p{margin:0;color:rgba(0,0,0,.65)}
+.license-muted{display:flex;flex-direction:column;gap:8px;opacity:.4}
+.license-meta-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.license-meta-row label{display:flex;align-items:flex-end;gap:8px;min-width:0;flex-wrap:wrap}
+.license-meta-row .ant-select{min-width:180px;flex:1}
+.license-type{display:flex;flex-direction:column;gap:8px;opacity:.4}
+.license-type .ant-segmented{width:100%}
+.license-content-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.license-content-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.license-required{color:#ff4d4f}
+.license-dark-control{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.license-editor{min-width:0}
+.license-editor .ed-toolbar{gap:8px;min-height:44px;padding:8px 12px}
+.license-editor .rich-input{min-height:120px}
+.license-editor .tiptap{min-height:108px;font-weight:400;-webkit-font-smoothing:antialiased}
+.license-editor-dark .rich-input{background:#141414;color:rgba(255,255,255,.55);border-color:#434343}
+.license-editor-dark .tiptap{color:rgba(255,255,255,.55);caret-color:#fff}
+.license-editor-dark .tiptap p{color:inherit}
+.license-editor-dark .tiptap[data-empty=true]:before{color:#8c8c8c}
+.license-editor-dark .tiptap :is(ul,ol) li::marker{color:rgba(255,255,255,.55)}
+.license-restrictions{padding-top:16px;border-top:1px solid #d9d9d9}
+.license-restriction{display:flex;justify-content:space-between;gap:16px;padding:16px;border:1px solid #d9d9d9;border-radius:8px}
+.license-restriction span{display:flex;align-items:center;gap:8px}
+@media(max-width:760px){.license-section{padding:16px}.license-meta-row{grid-template-columns:1fr}.license-type .ant-segmented{overflow:auto}.license-content-heading{flex-wrap:wrap}.license-restriction{flex-wrap:wrap}}

@@ -1,8 +1,6 @@
 import React, {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import type {Editor as TiptapEditor} from '@tiptap/react';
-import type {JSONContent} from '@tiptap/core';
-import {NodeSelection} from '@tiptap/pm/state';
 import {ConfigProvider, Select, Segmented, Switch, Button, Drawer} from 'antd';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -24,11 +22,20 @@ import '@fontsource/rubik/600.css';
 import '@fontsource/rubik/cyrillic-400.css';
 import '@fontsource/rubik/cyrillic-600.css';
 import {TextEditor, type EditorState} from './Editor';
+import {insertDemoText} from './demoText';
+import {DemoTextFooter} from './DemoTextFooter';
+import {SeoModules} from './sections/seo/SeoModules';
+import {LicenseSection} from './sections/license/LicenseSection';
+import {GuidelinesSection} from './sections/guidelines/GuidelinesSection';
+import {BlogSection} from './sections/blog/BlogSection';
+import {SurveySection} from './sections/survey/SurveySection';
+import {LinkFlowShowcase} from './demos/link-flow/LinkFlowShowcase';
 import {DotGridWave} from './DotGridWave';
 import {AnimatedGradientBorder} from '../components/AnimatedGradientBorder/AnimatedGradientBorder';
 import borderConfig from '../components/AnimatedGradientBorder/gradient-border-config.json';
 import './stand.css';
 import {PanelCatalog, defaultToolOrder, assignableTools, configurableTools, isToolCategory, type AssignableToolId, type BuiltinSeparatorId, type ConfigurableToolId, type ToolCategoryId, type ToolOrderItem, type ToolSeparatorId} from './ToolPanels';
+import {editorSections, type EditorSection} from './editorSections';
 
 type ToolPreferences={order:ToolOrderItem[];hidden:AssignableToolId[];hiddenSeparators:BuiltinSeparatorId[];categoryNames:Record<string,string>;customMode:boolean};
 const toolPreferencesKey='b2b-editor-tool-preferences';
@@ -50,6 +57,17 @@ function migrateToolOrder(legacy:ToolOrderItem[]):ToolOrderItem[]{
  }
  return result;
 }
+function placeContentToolInInsertCategory(order:ToolOrderItem[]):ToolOrderItem[]{
+ const normalized:ToolOrderItem[]=order.filter(item=>item!=='content');
+ const start=normalized.indexOf('category-insert');
+ if(start<0)return [...normalized,'content'];
+ let end=normalized.findIndex((item,index)=>index>start&&isToolCategory(item));
+ if(end<0)end=normalized.length;
+ const code=normalized.indexOf('code',start+1);
+ const at=code>start&&code<end?code:end;
+ normalized.splice(at,0,'content');
+ return normalized;
+}
 function readToolPreferences():ToolPreferences{
  const initial:ToolPreferences={order:[...defaultToolOrder],hidden:[],hiddenSeparators:[],categoryNames:{},customMode:false};
  try{
@@ -59,7 +77,7 @@ function readToolPreferences():ToolPreferences{
   const savedOrderRaw=Array.isArray(saved.order)?saved.order.filter((item:unknown)=>validOrderItem(item)||item==='list'):[];
   const savedOrder=[...new Set(savedOrderRaw.flatMap((item:ToolOrderItem|'list')=>item==='list'?['orderedList','bulletList']:[item]))] as ToolOrderItem[];
   const customMode=saved.customMode===true;
-  const order=customMode?savedOrder:saved.version>=2?[...savedOrder,...defaultToolOrder.filter(item=>!savedOrder.includes(item))]:migrateToolOrder(savedOrder);
+  const order=customMode?savedOrder:placeContentToolInInsertCategory(saved.version>=2?[...savedOrder,...defaultToolOrder.filter(item=>!savedOrder.includes(item))]:migrateToolOrder(savedOrder));
   const hidden=Array.isArray(saved.hidden)?[...new Set(saved.hidden.flatMap((item:unknown)=>item==='list'?['orderedList','bulletList']:validTool(item)?[item]:[]))] as AssignableToolId[]:[];
   const hiddenSeparators=Array.isArray(saved.hiddenSeparators)?saved.hiddenSeparators.filter((item:unknown):item is BuiltinSeparatorId=>typeof item==='string'&&item in {'builtin-format':1,'builtin-color':1,'builtin-paragraph':1,'builtin-insert':1,'builtin-edit':1}):[];
   const categoryNames=Object.fromEntries(Object.entries(saved.categoryNames??{}).filter(([id,name])=>/^category-custom-[\w-]{1,64}$/.test(id)&&typeof name==='string'&&name.trim()).map(([id,name])=>[id,(name as string).slice(0,60)]));
@@ -69,47 +87,9 @@ function readToolPreferences():ToolPreferences{
 
 const states:EditorState[]=['Default','Hover','Focused','Typing','Filled','Disabled','Error'];
 const labels:Record<EditorState,string>={Default:'Обычное',Hover:'Наведение',Focused:'Фокус',Typing:'Ввод текста',Filled:'Заполнено',Disabled:'Недоступно',Error:'Ошибка'};
-const demoText=`Современный текстовый редактор помогает готовить материалы для карточек, лендингов и внутренних страниц. Автор может сосредоточиться на содержании, а инструменты оформления поддерживают единый стиль и понятную структуру документа.
-
-Перед публикацией рекомендуется проверить основные элементы:
-• заголовки отражают смысл разделов;
-• абзацы раскрывают одну мысль;
-• ссылки ведут на актуальные страницы;
-• списки используются для порядка или сравнения;
-• ключевые формулировки выделены последовательно.
-
-Работу удобно начинать с черновика: записать основные идеи, распределить их по разделам, затем уточнить формулировки и добавить ссылки. После этого текст стоит перечитать целиком, проверить факты, орфографию и отображение на разных размерах экрана.
-
-Финальная версия должна быть ясной, полезной и готовой к согласованию с командой.`;
-function demoBlocks():JSONContent[]{
- const blocks:JSONContent[]=[];
- let items:JSONContent[]=[];
- const finishList=()=>{if(items.length){blocks.push({type:'bulletList',content:items});items=[];}};
- for(const line of demoText.split('\n')){
-  const text=line.trim();
-  if(!text){finishList();continue;}
-  if(text.startsWith('• '))items.push({type:'listItem',content:[{type:'paragraph',content:[{type:'text',text:text.slice(2)}]}]});
-  else{finishList();blocks.push({type:'paragraph',content:[{type:'text',text}]});}
- }
- finishList();
- return blocks;
-}
 function Stand(){
  const editorRef=useRef<TiptapEditor|null>(null);
- const appendDemoText=()=>{
-  const editor=editorRef.current;if(!editor)return;
-  const {selection,doc}=editor.state;
-  let wrapPos:number|undefined;
-  if(selection instanceof NodeSelection&&selection.node.type.name==='centerImageWrap')wrapPos=selection.from;
-  else for(let depth=selection.$from.depth;depth>0;depth--){if(selection.$from.node(depth).type.name==='centerImageWrap'){wrapPos=selection.$from.before(depth);break;}}
-  if(wrapPos!==undefined){
-   const wrap=doc.nodeAt(wrapPos);
-   const at=selection instanceof NodeSelection&&wrap?wrapPos+2+wrap.child(0).content.size:selection.to;
-   editor.chain().focus().insertContentAt(at,demoText.replace(/\s*\n\s*/g,' ')).run();
-   return;
-  }
-  editor.chain().focus().insertContentAt(selection.to,demoBlocks()).run();
- };
+ const appendDemoText=()=>insertDemoText(editorRef.current);
  const [layout,setLayout]=useState<'One'|'Two'|'Three'>('One');
  const [density,setDensity]=useState<'High'|'Short'>('High');
  const [tools,setTools]=useState<'Full'|'Short'>('Full');
@@ -119,6 +99,10 @@ function Stand(){
  const [gallery,setGallery]=useState(false);
  const iconSize:16|20=layout==='Two'||density==='High'?20:16;
  const [imageMode,setImageMode]=useState<'standard'|'seo'>('standard');
+ const [section,setSection]=useState<EditorSection>('none');
+ const [linkFlowOpen,setLinkFlowOpen]=useState(()=>new URLSearchParams(window.location.search).get('view')==='links');
+ useEffect(()=>{const sync=()=>setLinkFlowOpen(new URLSearchParams(window.location.search).get('view')==='links');window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync);},[]);
+ const showLinkFlow=(open:boolean)=>{const url=new URL(window.location.href);if(open)url.searchParams.set('view','links');else url.searchParams.delete('view');window.history.pushState({},'',url);setLinkFlowOpen(open);};
  const [settingsOpen,setSettingsOpen]=useState(false);
  const [toolPreferences,setToolPreferences]=useState<ToolPreferences>(readToolPreferences);
  useEffect(()=>{try{localStorage.setItem(toolPreferencesKey,JSON.stringify({...toolPreferences,version:4}));}catch{/* Настройки остаются доступными до закрытия вкладки. */}},[toolPreferences]);
@@ -169,15 +153,21 @@ function Stand(){
   <div className="stand">
    <DotGridWave/>
    <main>
-    <section className="workspace" aria-label="Предпросмотр редактора">
-     <div className="workspace-heading"><span>Редактор</span></div>
-     <div className={`editor-stage stage-${layout}`}><TextEditor state={state==='Auto'?undefined:state} value={value} onChange={setValue} layout={layout} density={layout==='Two'?'High':density} tools={tools} iconSize={iconSize} imageMode={imageMode} toolbarOnly={toolbarOnly} editorRef={editorRef} toolOrder={toolPreferences.order} hiddenTools={toolPreferences.hidden} hiddenSeparators={toolPreferences.hiddenSeparators} customMode={toolPreferences.customMode}/></div>
-     <div className="workspace-footer"><span>Выделите текст и примените оформление, выравнивание, список или интервалы. Без выделения команда действует в текущей позиции.</span><div className="workspace-actions"><Button type="primary" onClick={appendDemoText}>Добавить текст-рыбу</Button><Button type="text" onClick={()=>setValue('')} disabled={!value}>Очистить текст</Button></div></div>
+    <section className="workspace" aria-label="Предпросмотр редактора" hidden={linkFlowOpen}>
+     {section==='none'&&<div className="workspace-heading"><span>Редактор</span></div>}
+     <div className={`editor-stage stage-${layout}`} hidden={section!=='none'}><TextEditor state={state==='Auto'?undefined:state} value={value} onChange={setValue} layout={layout} density={layout==='Two'?'High':density} tools={tools} iconSize={iconSize} imageMode={imageMode} section={section} toolbarOnly={toolbarOnly} editorRef={editorRef} toolOrder={toolPreferences.order} hiddenTools={toolPreferences.hidden} hiddenSeparators={toolPreferences.hiddenSeparators} customMode={toolPreferences.customMode}/></div>
+     <div className="blog-scroll-region" hidden={section!=='blog'}><BlogSection visible={section==='blog'}/></div>
+     <div hidden={section!=='seo'}><SeoModules/></div>
+     <div hidden={section!=='license'}><LicenseSection/></div>
+     <div hidden={section!=='guidelines'}><GuidelinesSection/></div>
+     <div hidden={section!=='survey'}><SurveySection/></div>
+     {section==='none'&&<DemoTextFooter onAdd={appendDemoText} onClear={()=>setValue('')} clearDisabled={!value}/>}
      <AnimatedGradientBorder config={borderConfig}/>
     </section>
+    {linkFlowOpen&&<LinkFlowShowcase onClose={()=>showLinkFlow(false)}/>}
    </main>
-   <footer className="stand-footer"><div className="brand"><span className="brand-mark">B2B</span><span className="header-divider"/><span className="footer-title">Текстовый редактор</span><span className="version">Версия · 0.61</span></div><Button type="primary" onClick={()=>setSettingsOpen(true)} aria-label="Настроить редактор">Настроить редактор</Button></footer>
-   <Drawer title="Настроить редактор" placement="right" width="min(480px, 100vw)" open={settingsOpen} onClose={()=>setSettingsOpen(false)} className="settings-drawer">
+   <footer className="stand-footer"><div className="brand"><span className="brand-mark">B2B</span><span className="header-divider"/><span className="footer-title">Текстовый редактор</span><span className="version">Версия · 0.61</span></div><div className="footer-configuration"><label htmlFor="editor-section">Раздел</label><Select id="editor-section" aria-label="Раздел" value={section} onChange={setSection} options={editorSections}/><Button type="primary" onClick={()=>setSettingsOpen(true)} aria-label="Настройка конфигурации">Настройка конфигурации</Button></div></footer>
+   <Drawer title="Настройка конфигурации" placement="right" width="min(480px, 100vw)" open={settingsOpen} onClose={()=>setSettingsOpen(false)} className="settings-drawer">
     <div className="settings" aria-label="Настройки стенда">
      <div className="stand-control"><span>Вид панели</span><Select aria-label="Вид панели" value={layout} onChange={setLayout} options={[{value:'One',label:'One · Полная'},{value:'Two',label:'Two · В две строки'},{value:'Three',label:'Three · С меню'}]}/></div>
      <div className="stand-control"><span>Состояние</span><Select aria-label="Состояние редактора" value={state} onChange={setState} options={[{value:'Auto',label:'Автоматически'},...states.map(s=>({value:s,label:`${s} · ${labels[s]}`}))]}/></div>
@@ -190,7 +180,7 @@ function Stand(){
     </div>
     <PanelCatalog iconSize={iconSize} order={toolPreferences.order} hidden={toolPreferences.hidden} hiddenSeparators={toolPreferences.hiddenSeparators} categoryNames={toolPreferences.categoryNames} customMode={toolPreferences.customMode} onToggle={toggleTool} onToggleSeparator={toggleSeparator} onMove={moveTool} onMoveCategory={moveCategory} onAddSeparator={addSeparator} onDeleteSeparator={deleteSeparator} onAddCategory={addCategory} onRenameCategory={renameCategory} onDeleteCategory={deleteCategory} onAssignCategory={assignCategory} onClear={clearToolPreferences} onReset={resetToolPreferences}/>
     <div className="gallery-heading"><Button type="text" onClick={()=>setGallery(!gallery)} aria-expanded={gallery}>{gallery?'Скрыть состояния':'Показать все состояния'} <span aria-hidden="true">{gallery?'−':'+'}</span></Button><span>7 состояний</span></div>
-    {gallery&&<section className="states" aria-label="Все состояния">{states.map(s=><article key={s}><div className="state-label"><span>{s}</span><span>{labels[s]}</span></div><div className={`editor-stage stage-${layout}`}><TextEditor state={s} value={s==='Filled'||s==='Typing'?'Пример текста редактора':''} onChange={()=>{}} layout={layout} density={layout==='Two'?'High':density} tools={tools} iconSize={iconSize} imageMode={imageMode} toolbarOnly={toolbarOnly} toolOrder={toolPreferences.order} hiddenTools={toolPreferences.hidden} hiddenSeparators={toolPreferences.hiddenSeparators} customMode={toolPreferences.customMode}/></div></article>)}</section>}
+    {gallery&&<section className="states" aria-label="Все состояния">{states.map(s=><article key={s}><div className="state-label"><span>{s}</span><span>{labels[s]}</span></div><div className={`editor-stage stage-${layout}`}><TextEditor state={s} value={s==='Filled'||s==='Typing'?'Пример текста редактора':''} onChange={()=>{}} layout={layout} density={layout==='Two'?'High':density} tools={tools} iconSize={iconSize} imageMode={imageMode} section={section} toolbarOnly={toolbarOnly} toolOrder={toolPreferences.order} hiddenTools={toolPreferences.hidden} hiddenSeparators={toolPreferences.hiddenSeparators} customMode={toolPreferences.customMode}/></div></article>)}</section>}
    </Drawer>
   </div>
  </ConfigProvider>;

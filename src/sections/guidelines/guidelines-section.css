@@ -1,0 +1,25 @@
+.guidelines-section{display:flex;flex-direction:column;gap:24px;min-height:650px;padding:24px;background:#fff;color:rgba(0,0,0,.88);font:14px/22px Inter,sans-serif}
+.guidelines-section h1{margin:0;font:600 28px/36px Inter,sans-serif;color:#1f1f20}
+.guidelines-section h2{margin:0;font:600 16px/24px Inter,sans-serif}
+.guidelines-section .ant-alert{opacity:.4}
+.guidelines-content{display:grid;grid-template-columns:minmax(220px,400px) minmax(0,1fr);gap:16px;min-width:0}
+.guidelines-settings{display:flex;flex-direction:column;gap:24px;min-width:0;padding-right:16px;border-right:1px solid #f0f0f0;opacity:.4}
+.guidelines-settings label{display:block;min-width:0}
+.guidelines-settings label .ant-input,.guidelines-settings label .ant-select{display:block;margin-top:8px}
+.guidelines-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.guidelines-settings .ant-select{width:100%}
+.guidelines-required{color:#ff4d4f}
+.guidelines-main{display:flex;flex-direction:column;gap:24px;min-width:0}
+.guidelines-languages{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.guidelines-languages .ant-radio-button-wrapper{display:flex;align-items:center;height:32px;border:1px solid #d9d9d9;border-radius:6px;text-align:left}
+.guidelines-languages .ant-radio-button-wrapper:before{display:none}
+.guidelines-languages .ant-radio-button-wrapper-checked{border-color:#91caff;background:#f0f7ff}
+.guidelines-editor .ed-toolbar{gap:8px;min-height:44px;padding:8px}
+.guidelines-editor .rich-input{min-height:247px}
+.guidelines-editor .tiptap{min-height:225px}
+.guidelines-file-input{display:none}
+.guidelines-upload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:132px;padding:16px;border:1px dashed #d9d9d9;border-radius:6px;background:#fafafa;color:rgba(0,0,0,.45);cursor:pointer;text-align:center}
+.guidelines-upload:hover,.guidelines-upload:focus-visible{border-color:#91caff;outline:none}
+.guidelines-upload img{width:48px;height:48px;margin-bottom:8px}
+.guidelines-upload small{font-size:12px;color:rgba(0,0,0,.25)}
+@media(max-width:850px){.guidelines-content{grid-template-columns:1fr}.guidelines-settings{border-right:0;border-bottom:1px solid #f0f0f0;padding:0 0 16px}.guidelines-section{padding:16px}}

@@ -1,0 +1,67 @@
+.link-flow-wrap{position:relative;z-index:1;min-height:calc(100vh - 190px);padding:32px;border:1px solid #e8edf5;border-radius:24px;background:#f6f8fc;box-shadow:0 10px 35px rgba(33,73,125,.04)}
+.link-flow-header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.link-flow-header h1{margin:5px 0 8px;color:#1f1f1f;font-size:30px;line-height:38px}
+.link-flow-header p{margin:0;color:#595959;font-size:14px;line-height:22px}
+.link-flow-eyebrow{color:#1677ff;font-size:12px;font-weight:600;letter-spacing:.02em}
+.link-flow-tabs{display:flex;gap:8px;margin-top:28px;border-bottom:1px solid #dfe5ef;overflow-x:auto}
+.link-flow-tabs button{flex:none;padding:12px 18px;border:0;border-bottom:2px solid transparent;background:transparent;color:#595959;font:500 14px/20px Inter,sans-serif;cursor:pointer}
+.link-flow-tabs button[aria-selected=true]{border-bottom-color:#1677ff;color:#1677ff}
+.link-flow-tabs button:hover{color:#1677ff}
+.link-flow-intro{margin:22px 0 18px;color:#595959;font-size:14px;line-height:22px}
+.link-flow-scroll{overflow-x:auto;padding:0 0 24px;scrollbar-color:#c5cad3 transparent;scrollbar-width:thin}
+.link-flow-scroll:focus-visible{outline:2px solid #1677ff;outline-offset:2px}
+.link-flow-steps{display:flex;align-items:flex-start;gap:16px;min-width:max-content}
+.link-flow-step{width:364px;min-height:410px;padding:16px 12px 20px;border:1px solid #e2e7ef;border-radius:12px;background:#fff}
+.link-flow-step-heading{display:flex;align-items:flex-start;gap:12px;min-height:86px;padding:2px 3px 12px}
+.link-flow-step-heading>span{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:#e6f4ff;color:#1677ff;font-size:12px;font-weight:600}
+.link-flow-step-heading h2{margin:0 0 4px;font-size:15px;line-height:22px;font-weight:600}
+.link-flow-step-heading p{margin:0;color:#8c8c8c;font-size:12px;line-height:18px}
+.link-flow-arrow{align-self:center;color:#1677ff;font-size:24px;line-height:1}
+.link-flow-popover{width:340px;min-height:160px;padding:12px;border-radius:6px;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:12px}
+.link-flow-popover h4{margin:0;font-size:16px;line-height:24px;font-weight:600;color:rgba(0,0,0,.88)}
+.link-flow-back{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.link-flow-back img{display:block;flex:none;width:20px;height:20px}
+.link-flow-back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link-flow-popover .ant-segmented{width:100%}
+.link-flow-combobox{position:relative}
+.link-flow-field{display:flex;flex-direction:column;gap:8px;color:rgba(0,0,0,.88);font-size:14px;line-height:22px}
+.link-flow-field b{font-weight:400;color:#ff4d4f}
+.link-flow-field .ant-input{height:32px}
+.link-flow-field textarea.ant-input{height:52px;resize:none}
+.link-flow-field em{margin-top:-5px;color:#ff4d4f;font-size:12px;line-height:18px;font-style:normal}
+.link-flow-actions{display:flex;gap:8px;margin-top:auto}
+.link-flow-actions .ant-btn{flex:1;min-width:0}
+.link-flow-saved-list{position:absolute;z-index:5;top:calc(100% + 4px);left:0;right:0;padding:4px;border-radius:6px;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05)}
+.link-flow-saved-list>div{height:32px;display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:4px;font-size:14px}
+.link-flow-saved-list>div.is-highlighted{background:#f5f5f5}
+.link-flow-saved-list span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link-flow-saved-list img{width:18px;height:18px;object-fit:contain}
+.link-flow-saved-list.has-anchors>div{padding-left:8px}
+.link-flow-saved-list img.link-flow-option-anchor{width:24px;height:24px;flex:none}
+.link-flow-editor-sample{min-height:205px;border:1px solid #1677ff;border-radius:6px;background:#fff}
+.link-flow-editor-toolbar{height:42px;display:flex;align-items:center;gap:9px;padding:0 12px;border-bottom:1px solid #d9d9d9;color:#8c8c8c;font-size:12px}
+.link-flow-editor-toolbar img{width:18px;height:18px}
+.link-flow-editor-sample p{margin:12px;font-size:14px;line-height:24px}
+.link-flow-editor-line{min-height:48px;padding:4px;border-bottom:2px solid transparent}
+.link-flow-editor-line.is-drop-target{border-bottom-color:#1677ff;background:#f0f7ff}
+.link-flow-editor-sample a{color:#1677ff;text-decoration:underline}
+.link-flow-anchor-tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border:1px solid #91caff;border-radius:4px;background:#e6f4ff;color:#1677ff;vertical-align:middle;white-space:nowrap;font:400 12px/20px Inter,sans-serif}
+.link-flow-anchor-tag>img{display:block;width:12px;height:12px}
+.link-flow-anchor-handle{display:flex;align-items:center;justify-content:center;width:14px;height:14px;cursor:grab}
+.link-flow-anchor-handle:active{cursor:grabbing}
+.link-flow-anchor-handle img{display:block;width:14px;height:14px}
+.link-flow-anchor-name{line-height:20px}
+.link-flow-anchor-tag button{display:flex;align-items:center;justify-content:center;width:12px;height:12px;margin:0;padding:0;border:0;background:none;cursor:pointer}
+.link-flow-anchor-tag button img{display:block;width:12px;height:12px}
+.link-flow-drag-help{display:block;margin:8px 12px;color:#8c8c8c;font-size:11px;line-height:16px}
+.link-flow-anchor-edit{display:flex;flex-direction:column;gap:12px;width:316px;max-width:calc(100vw - 48px);padding:12px}
+.link-flow-anchor-edit h4{margin:0;font-size:16px;line-height:24px}
+.link-flow-confirm-copy{margin:0;color:#595959;font-size:14px;line-height:22px}
+.link-flow-note{margin-top:12px;padding:12px 16px;border-left:3px solid #1677ff;border-radius:4px;background:#e6f4ff;color:#315272;font-size:12px;line-height:19px}
+.link-flow-capture .link-flow-scroll{overflow:visible;padding:0}
+.link-flow-capture .link-flow-steps{min-width:0;flex-wrap:wrap;gap:20px}
+.link-flow-capture .link-flow-step{box-sizing:border-box;width:calc((100% - 40px)/3);min-height:480px}
+.link-flow-capture .link-flow-popover{box-sizing:border-box;width:100%}
+.link-flow-capture .link-flow-arrow{display:none}
+body:has(.link-flow-capture) .stand-footer{display:none}
+@media(max-width:720px){.link-flow-wrap{padding:18px 12px}.link-flow-header{flex-direction:column;gap:14px}.link-flow-header h1{font-size:24px;line-height:32px}}
