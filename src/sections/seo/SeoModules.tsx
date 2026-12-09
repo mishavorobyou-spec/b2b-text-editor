@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {Editor as TiptapEditor} from '@tiptap/react';
 import {CheckOutlined, DeleteOutlined, HolderOutlined, InfoCircleFilled, SearchOutlined, UpOutlined} from '@ant-design/icons';
 import {Input, Select, Tooltip} from 'antd';
@@ -21,7 +21,8 @@ function SeoTagInput({label,value,onChange,editorRef,onFocusEditor}:{label:strin
  </div>;
 }
 
-export function SeoModules({imageMode}:{imageMode:'standard'|'seo'}){
+export function SeoModules({imageMode,visible=true}:{imageMode:'standard'|'seo';visible?:boolean}){
+ useEffect(()=>{window.dispatchEvent(new Event('content-settings-inline-close'));},[visible]);
  const [values,setValues]=useState<SeoValues>(initialValues);
  const [query,setQuery]=useState('');
  const [filter,setFilter]=useState<'all'|'system'|'custom'|'date'>('all');
@@ -47,12 +48,12 @@ export function SeoModules({imageMode}:{imageMode:'standard'|'seo'}){
  const showSystem=filter==='all'||filter==='system';
  const showCustom=filter==='all'||filter==='custom';
  const showVariants=filter==='date';
- return <section className="seo-modules" aria-label="SEO модули">
+ return <section className="seo-modules" data-content-settings-scope aria-label="SEO модули">
   <h1>Создать настройку</h1>
   <div className="seo-notice"><InfoCircleFilled/><span>Изменения будут применены через час</span><span aria-hidden="true">×</span></div>
   <div className="seo-steps" aria-label="Этапы настройки"><span className="seo-step-done"><CheckOutlined/></span><span>Основные параметры</span><i/><span className="seo-step-current">2</span><span>Настройка мета-тегов и текстов</span></div>
   <div className="seo-context"><span>Домен: ofapnlebeu.com</span><span>Язык: ru – Русский</span><span>Страница: Games → Games - All Games → Game</span></div>
-  <div className="seo-content">
+  <div className="seo-content-scroll"><div className="seo-content">
    <div className="seo-fields">
     <h2>Контент</h2>
     <div className="seo-meta-fields"><label>Title{inlineField('title','Title')}</label><label>Description{inlineField('description','Description')}</label></div>
@@ -70,7 +71,8 @@ export function SeoModules({imageMode}:{imageMode:'standard'|'seo'}){
     <div className="seo-variable-controls"><Select value={filter} onChange={setFilter} options={[{value:'all',label:'Все плейсхолдеры'},{value:'system',label:'Системные'},{value:'custom',label:'Кастомные'},{value:'date',label:'Форматы даты'}]}/><Input aria-label="Поиск по тегам" placeholder="Поиск по тегам" value={query} onChange={event=>setQuery(event.target.value)} suffix={<SearchOutlined/>}/></div>
     <div className={`seo-variable-list${showVariants?' is-date':''}`}><div className="seo-variable-groups">{showSystem&&<><button className="seo-variable-group-heading" type="button" onClick={()=>setSystemOpen(!systemOpen)}>Системные <span>{seoSystemVariables.length}</span><UpOutlined className={systemOpen?'':'is-closed'}/></button>{systemOpen&&<div className="seo-system-tags">{seoSystemVariables.filter(matches).map(name=>tag(name))}</div>}</>}{showCustom&&<><button className="seo-variable-group-heading" type="button" onClick={()=>setCustomOpen(!customOpen)}>Кастомные <span>{seoCustomVariables.length}</span><UpOutlined className={customOpen?'':'is-closed'}/></button>{customOpen&&<div className="seo-system-tags">{seoCustomVariables.filter(matches).map(name=>tag(name,undefined,true))}</div>}</>}{showVariants&&<><button className="seo-variable-group-heading" type="button">Форматы даты</button><div className="seo-system-tags">{seoDateGroupRoots.map(name=>tag(name,name))}</div></>}</div>{showVariants&&<div className="seo-date-tags">{variants.filter(matches).map(name=>tag(name))}</div>}</div>
    </aside>
-  </div>
+   <aside className="content-settings-inline-host" aria-label="Панель настройки элемента"/>
+  </div></div>
   <DemoTextFooter onAdd={()=>insertDemoText((activeAnswer.current===1?firstAnswerEditor:activeAnswer.current===2?secondAnswerEditor:contentEditor).current)} onClear={()=>(activeEditor.current??contentEditor.current)?.commands.clearContent()}/>
  </section>;
 }

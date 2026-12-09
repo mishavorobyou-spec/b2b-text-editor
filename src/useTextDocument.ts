@@ -165,23 +165,23 @@ const UnderlineColor=Extension.create({
  }}}];},
 });
 
-const MediaBoundaryParagraphs=Extension.create({
- name:'mediaBoundaryParagraphs',
+const BlockBoundaryParagraphs=Extension.create({
+ name:'blockBoundaryParagraphs',
  addProseMirrorPlugins(){return [new Plugin({
   appendTransaction(transactions,_oldState,newState){
    if(!transactions.some(transaction=>transaction.docChanged))return null;
    const paragraph=newState.schema.nodes.paragraph;
    if(!paragraph)return null;
-   const blocks=['table','centerImageWrap','seoImageSlot'];
-   const isMediaBlock=(node:typeof newState.doc.firstChild)=>Boolean(node&&(blocks.includes(node.type.name)||(node.type.name==='paragraph'&&node.childCount===1&&['editorImage','editorVideo'].includes(node.firstChild?.type.name??''))));
+   const blocks=['table','centerImageWrap','seoImageSlot','contentElement'];
+   const needsBoundaryParagraph=(node:typeof newState.doc.firstChild)=>Boolean(node&&(blocks.includes(node.type.name)||(node.type.name==='paragraph'&&node.childCount===1&&['editorImage','editorVideo'].includes(node.firstChild?.type.name??''))));
    const doc=newState.doc;
    const insertions:number[]=[];
    let position=0;
    for(let index=0;index<doc.childCount;index++){
     const node=doc.child(index);
-    if(isMediaBlock(node)){
-     if(index===0)insertions.push(position);
-     if(index===doc.childCount-1||isMediaBlock(doc.child(index+1)))insertions.push(position+node.nodeSize);
+    if(needsBoundaryParagraph(node)){
+     if(index===0&&node.type.name!=='contentElement')insertions.push(position);
+     if(index===doc.childCount-1||needsBoundaryParagraph(doc.child(index+1)))insertions.push(position+node.nodeSize);
     }
     position+=node.nodeSize;
    }
@@ -190,7 +190,16 @@ const MediaBoundaryParagraphs=Extension.create({
    for(const at of insertions.reverse())transaction.insert(at,paragraph.create());
    return transaction;
   },
-  props:{handleDOMEvents:{click(view,event){
+  props:{handleDOMEvents:{keydown(view,event){
+   if((event.key!=='Delete'&&event.key!=='Backspace')||event.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return false;
+   const {doc,selection}=view.state;
+   const first=doc.firstChild;
+   if(!(selection instanceof TextSelection)||!selection.empty||selection.from!==1||
+      first?.type.name!=='paragraph'||first.content.size!==0||doc.maybeChild(1)?.type.name!=='contentElement')return false;
+   event.preventDefault();
+   view.dispatch(view.state.tr.delete(0,first.nodeSize));
+   return true;
+  },click(view,event){
    const paragraph=(event.target as Element|null)?.closest('p');
    if(!paragraph||paragraph.parentElement!==view.dom||!paragraph.previousElementSibling?.classList.contains('tableWrapper'))return false;
    event.preventDefault();
@@ -321,7 +330,7 @@ function selectionParagraph(editor:Editor):ParagraphFormat{
 export function useTextDocument({value,onChange,disabled,placeholder,onFocus,onBlur,seoVariables=false}:{value:string;onChange:(v:string)=>void;disabled:boolean;placeholder:string;onFocus:()=>void;onBlur:()=>void;seoVariables?:boolean}){
  const lastEditorText=useRef(value);
  const editor=useEditor({
-  extensions:[StarterKit.configure({heading:{levels:[1,2,3,4,5]},bold:{},italic:{},strike:{},underline:{},code:{},codeBlock:false,blockquote:false,bulletList:{},orderedList:{},listItem:{},listKeymap:{},horizontalRule:false,link:{openOnClick:false,autolink:false,linkOnPaste:false,HTMLAttributes:{rel:'noopener noreferrer'}},trailingNode:false}),ProtectedEditorImages,ParagraphStyles,SearchHighlight,LinkSelectionPreview,AnchorTag,EditorImage,EditorVideo,CenterImageWrap,SeoImageSlot,ContentElement,SeoVariable.configure({enabled:seoVariables}),TextStyle,FontFamily,FontSize,Color,UnderlineColor,TableKit.configure({table:{resizable:true,renderWrapper:true,cellMinWidth:120,View:BorderAwareTableView}}),TableAttributes,ColorAttributes,MediaBoundaryParagraphs],
+  extensions:[StarterKit.configure({heading:{levels:[1,2,3,4,5]},bold:{},italic:{},strike:{},underline:{},code:{},codeBlock:false,blockquote:false,bulletList:{},orderedList:{},listItem:{},listKeymap:{},horizontalRule:false,link:{openOnClick:false,autolink:false,linkOnPaste:false,HTMLAttributes:{rel:'noopener noreferrer'}},trailingNode:false}),ProtectedEditorImages,ParagraphStyles,SearchHighlight,LinkSelectionPreview,AnchorTag,EditorImage,EditorVideo,CenterImageWrap,SeoImageSlot,ContentElement,SeoVariable.configure({enabled:seoVariables}),TextStyle,FontFamily,FontSize,Color,UnderlineColor,TableKit.configure({table:{resizable:true,renderWrapper:true,cellMinWidth:120,View:BorderAwareTableView}}),TableAttributes,ColorAttributes,BlockBoundaryParagraphs],
   content:plainDocument(value,seoVariables),editable:!disabled,
   editorProps:{attributes:state=>{
    const first=state.doc.firstChild;

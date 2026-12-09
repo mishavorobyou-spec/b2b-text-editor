@@ -26,10 +26,10 @@ export function BlogSection({visible=true}:{visible?:boolean}){
  const [activeTab,setActiveTab]=useState<'settings'|'versions'>('versions');
  const editorRefs=useRef<Record<string,{current:TiptapEditor|null}>>({});
  const editorRefFor=(code:string)=>editorRefs.current[code]??(editorRefs.current[code]={current:null});
- useEffect(()=>{window.dispatchEvent(new Event('blog-button-settings-close'));},[active,visible]);
+ useEffect(()=>{window.dispatchEvent(new Event('content-settings-inline-close'));},[active,visible]);
  const selected=languages.find(language=>language.code===active)??languages[0];
  const addLanguage=(code:string)=>{const language=availableLanguages.find(item=>item.code===code);if(!language)return;setLanguages(current=>current.some(item=>item.code===code)?current:[...current,language]);setActive(code);setShowAdd(false);};
- return <section className="blog-section" aria-label="Блог">
+ return <section className="blog-section" data-content-settings-scope aria-label="Блог">
   <h1>Создать статью</h1>
   <div className="blog-columns">
    <aside className="blog-languages" aria-label="Языковые версии"><div className="blog-language-tabs"><button type="button" className={activeTab==='settings'?'is-active':''} onClick={()=>setActiveTab('settings')}>Настройки</button><button type="button" className={activeTab==='versions'?'is-active':''} onClick={()=>setActiveTab('versions')}>Языковые версии</button></div>
@@ -46,7 +46,7 @@ export function BlogSection({visible=true}:{visible?:boolean}){
      </div>
     </div>
    </div>
-   <aside className="blog-button-settings-host" aria-label="Панель настройки кнопки"/>
+   <aside className="content-settings-inline-host" aria-label="Панель настройки элемента"/>
   </div>
   <DemoTextFooter onAdd={()=>insertDemoText(editorRefs.current[active]?.current)} onClear={()=>editorRefs.current[active]?.current?.commands.clearContent()} clearDisabled={!bodies[active]}/>
  </section>;

@@ -31,3 +31,17 @@
 .seo-variable-list .seo-variable:focus-visible,.seo-variable-expand:focus-visible{outline:2px solid #1677ff;outline-offset:2px}
 .seo-fields h2{margin:0;color:rgba(0,0,0,.88);font:600 16px/24px Inter,sans-serif}.seo-meta-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seo-meta-fields label,.seo-h1-field{display:flex;flex-direction:column;gap:8px;min-width:0;color:rgba(0,0,0,.45);font-size:14px}.seo-meta-fields input,.seo-h1-field input{box-sizing:border-box;width:100%;height:32px;padding:4px 12px;border:1px solid #d9d9d9;border-radius:6px;background:#fff;color:rgba(0,0,0,.88);font:14px/22px Inter,sans-serif;outline:none}.seo-meta-fields input:focus,.seo-h1-field input:focus{border-color:#1677ff}.seo-content-editor{display:flex;flex-direction:column;gap:8px}.seo-content-editor>span{font-size:14px}.seo-content-editor .rich-input{min-height:160px}.seo-content-editor .tiptap{min-height:148px}.seo-variable-list{display:flex;flex-direction:column;gap:14px}.seo-variable-list.is-date{display:grid;grid-template-columns:160px minmax(0,1fr)}.seo-variable-group-heading:not(:first-child){margin-top:12px}.seo-variable.is-custom{border-color:#ffadd2;background:#fff0f6;color:#eb2f96}.seo-variable.is-custom:hover{border-color:#ff85c0;background:#ffe2ee}.seo-variable.is-custom img{filter:sepia(1) saturate(7) hue-rotate(280deg)}
 @media(max-width:760px){.seo-meta-fields{grid-template-columns:1fr}.seo-variable-list.is-date{grid-template-columns:130px minmax(0,1fr)}}
+
+.seo-content-scroll{min-width:0}
+.seo-content:has(.content-settings-inline-panel){grid-template-columns:minmax(410px,1fr) minmax(245px,300px) minmax(280px,340px);gap:16px}
+.seo-content:has(.content-settings-inline-panel) .seo-fields{padding-right:0}
+.seo-content:has(.content-settings-inline-panel) .seo-variable-panel{padding-left:12px}
+.seo-content:has(.content-settings-inline-panel) .seo-variable-controls{flex-wrap:wrap}
+.seo-content:has(.content-settings-inline-panel) .seo-variable-controls .ant-select{width:100%}
+@media (min-width:761px){
+ .seo-content-scroll:has(.content-settings-inline-panel){overflow-x:auto;scrollbar-width:thin}
+}
+@media (max-width:760px){
+ .seo-content:has(.content-settings-inline-panel){grid-template-columns:minmax(0,1fr)}
+ .seo-content .content-settings-inline-host{border-left:0;border-top:1px solid #f0f0f0}
+}

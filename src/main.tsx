@@ -157,7 +157,7 @@ function Stand(){
      {section==='none'&&<div className="workspace-heading"><span>Редактор</span></div>}
      <div className={`editor-stage stage-${layout}`} hidden={section!=='none'}><TextEditor state={state==='Auto'?undefined:state} value={value} onChange={setValue} layout={layout} density={layout==='Two'?'High':density} tools={tools} iconSize={iconSize} imageMode={imageMode} section={section} toolbarOnly={toolbarOnly} editorRef={editorRef} toolOrder={toolPreferences.order} hiddenTools={toolPreferences.hidden} hiddenSeparators={toolPreferences.hiddenSeparators} customMode={toolPreferences.customMode}/></div>
      <div className="blog-scroll-region" hidden={section!=='blog'}><BlogSection visible={section==='blog'}/></div>
-     <div hidden={section!=='seo'}><SeoModules imageMode={imageMode}/></div>
+     <div hidden={section!=='seo'}><SeoModules imageMode={imageMode} visible={section==='seo'}/></div>
      <div hidden={section!=='license'}><LicenseSection/></div>
      <div hidden={section!=='guidelines'}><GuidelinesSection/></div>
      <div hidden={section!=='survey'}><SurveySection/></div>
