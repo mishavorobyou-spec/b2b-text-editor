@@ -8,9 +8,9 @@ import {DemoTextFooter} from '../../DemoTextFooter';
 import type {ToolOrderItem} from '../../ToolPanels';
 import './blog-section.css';
 
-type Language={code:string;name:string};
+type Language={code:string;name:string;direction?:'rtl'};
 const initialLanguages:Language[]=[{code:'en',name:'Английский'},{code:'al',name:'Албанский'},{code:'az',name:'Азербайджанский'},{code:'da',name:'Датский'},{code:'de',name:'Немецкий'},{code:'el',name:'Греческий'},{code:'ru',name:'Русский'}];
-const availableLanguages:Language[]=[...initialLanguages,{code:'es',name:'Испанский'},{code:'fr',name:'Французский'}];
+const availableLanguages:Language[]=[...initialLanguages,{code:'es',name:'Испанский'},{code:'fr',name:'Французский'},{code:'ar',name:'Арабский',direction:'rtl'}];
 const blogTools:ToolOrderItem[]=['textType','builtin-format','bold','builtin-paragraph','list','builtin-insert','link','table','image','content','builtin-edit','undo','redo'];
 const initialTitle='Леброн будет играть за «Филадельфию» и не жить в Филадельфии. И он не первый такой';
 const initialText='';
@@ -37,7 +37,7 @@ export function BlogSection({visible=true}:{visible?:boolean}){
    </aside>
    <div className="blog-main"><div className="blog-version-header"><strong>{selected.code} – {selected.name}</strong><Tag>Регион: Все регионы</Tag><span className="blog-version-status"><i/>Обработка</span><Tag color="warning">Черновик</Tag><Button disabled>Опубликовать версию</Button></div>
     <div className="blog-main-content"><Input aria-label="Заголовок статьи" value={titles[active]??''} placeholder="Заголовок статьи" onChange={event=>setTitles(current=>({...current,[active]:event.target.value}))}/>
-     {languages.map(language=><div className="blog-editor" key={language.code} hidden={active!==language.code}><TextEditor value={bodies[language.code]??''} onChange={value=>setBodies(current=>({...current,[language.code]:value}))} layout="One" density="High" tools="Full" section="blog" customMode toolOrder={blogTools} placeholder="Введите текст статьи" editorRef={editorRefFor(language.code)}/></div>)}
+     {languages.map(language=><div className="blog-editor" data-blog-writing-direction={language.direction??'ltr'} key={language.code} hidden={active!==language.code}><TextEditor value={bodies[language.code]??''} onChange={value=>setBodies(current=>({...current,[language.code]:value}))} layout="One" density="High" tools="Full" section="blog" customMode toolOrder={blogTools} placeholder="Введите текст статьи" editorRef={editorRefFor(language.code)}/></div>)}
      <div className="blog-counter">{(bodies[active]??'').length} / 40</div>
      <div className="blog-faq-toggle"><button type="button" onClick={()=>setFaqEnabled(current=>!current)} aria-expanded={faqEnabled}>{faqEnabled?<CaretDownFilled/>:<CaretRightOutlined/>}<span>Секция FAQ</span></button><Switch size="small" checked={faqEnabled} onChange={setFaqEnabled} aria-label="Секция FAQ"/></div>{faqEnabled&&<div className="blog-faq-content"><label>Вопрос<Input placeholder="Введите"/></label><label>Ответ<Input.TextArea placeholder="Введите" rows={3}/></label></div>}
      <div className="blog-settings">

@@ -530,7 +530,9 @@ export function useTextDocument({value,onChange,disabled,placeholder,onFocus,onB
  };
  const insertContentElement=(kind:ContentElementKind)=>{
   if(!editor||disabled)return false;
-  return editor.chain().focus().insertContentAt(editor.state.selection.to,contentElementNode(kind,seoVariables?'center':'left')).run();
+  const isRtlBlog=Boolean(editor.view.dom.closest('[data-blog-writing-direction="rtl"]'));
+  const alignment=seoVariables?'center':isRtlBlog?'right':'left';
+  return editor.chain().focus().insertContentAt(editor.state.selection.to,contentElementNode(kind,alignment)).run();
  };
  return {editor,format,inline,paragraph,link,table,colors,selectedImage,selectedVideo,apply,applyInline,insertSymbol,applyColor,applyParagraph,applyLink,setLinkSelectionPreview,createAnchor,deleteAnchor,renameAnchor,updateLinks,insertTable,applyTable,insertImage,insertVideo,insertSeoImageSlot,insertContentElement,search,replaceSearch,clearSearch,editingAction};
 }

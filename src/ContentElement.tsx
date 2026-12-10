@@ -43,6 +43,13 @@ function ContentElementView({node,editor,updateAttributes,deleteNode,selected}:N
  const quoteAvatarUrl=attrs.authorAvatarUrl||quoteAuthors.find(item=>item.name===attrs.author)?.avatarUrl;
  const settingsHost=editor.view.dom.closest('[data-content-settings-scope]')?.querySelector<HTMLElement>('.content-settings-inline-host');
  const inlineSettings=Boolean(settingsHost);
+ const blogDirection=editor.view.dom.closest<HTMLElement>('[data-blog-writing-direction]')?.dataset.blogWritingDirection;
+ const buttonAlignment=blogDirection&&attrs.buttonAlign==='center'
+  ? (blogDirection==='rtl'?'right':'left')
+  : attrs.buttonAlign;
+ const alignmentHint=blogDirection
+  ? 'Выберите левый или правый край для всех кнопок в строке.'
+  : 'Положение всех кнопок в строке';
  const panelId=useRef(crypto.randomUUID());
  const [open,setOpen]=useState(false);
  const [draft,setDraft]=useState<ContentAttrs>(attrs);
@@ -53,6 +60,8 @@ function ContentElementView({node,editor,updateAttributes,deleteNode,selected}:N
  const [expandedTemplate,setExpandedTemplate]=useState('');
  const [editingTemplate,setEditingTemplate]=useState<ButtonTemplate|null>(null);
  const [alignOpen,setAlignOpen]=useState(false);
+ const [hoveredButton,setHoveredButton]=useState<number>();
+ const [focusedButton,setFocusedButton]=useState<number>();
  const templates=useTemplates();
  useEffect(()=>{
   const closeOther=(event:Event)=>{if((event as CustomEvent<string>).detail!==panelId.current)setOpen(false);};
@@ -149,14 +158,21 @@ function ContentElementView({node,editor,updateAttributes,deleteNode,selected}:N
  </>;
  const active=selected||open;
  return <NodeViewWrapper className={`content-element content-element-${attrs.kind}${active?' is-active':''}`} data-type="content-element" contentEditable={false}>
-  {attrs.kind==='button'?<div className="content-button-slot">
-   <div className="content-button-items" data-align={attrs.buttonAlign}>{([attrs,...attrs.buttons] as ButtonData[]).map((button,index)=>{const template=templates.find(item=>item.id===button.templateId);const live=template?{...button,...template}:button;return <div className={`content-button-item${template?' is-template':''}${open&&buttonIndex===index?' is-current':''}`} key={index}>
-    {live.label&&<span className={`content-button-mode${template?' is-template':''}`}><img src={template?'/icons/content-template-tag.svg':'/icons/content-custom-tag.svg'} alt=""/>{template?'Шаблон':'Пользовательская'}</span>}
+  {attrs.kind==='button'?<div className="content-button-slot" onMouseLeave={()=>setHoveredButton(undefined)} onMouseOver={event=>{
+   const target=event.target as Element;
+   const card=target.closest<HTMLElement>('[data-button-index]');
+   setHoveredButton(card?Number(card.dataset.buttonIndex):target.closest('.content-add-button,.content-slot-actions')?undefined:0);
+  }} onClick={event=>{if(event.target===event.currentTarget)start();}}>
+   <div className="content-button-items" data-align={buttonAlignment} onClick={event=>{if(event.target===event.currentTarget)start();}}>{([attrs,...attrs.buttons] as ButtonData[]).map((button,index)=>{const template=templates.find(item=>item.id===button.templateId);const live=template?{...button,...template}:button;return <Popover key={index} open={Boolean(live.label)&&(hoveredButton===index||focusedButton===index||open&&buttonIndex===index)} trigger={[]} placement="topLeft" arrow={false} align={{offset:[0,-2]}} autoAdjustOverflow={false} zIndex={25} overlayClassName="content-button-mode-overlay"
+    content={<span className={`content-button-mode${template?' is-template':''}`}><img src={template?'/icons/content-template-tag.svg':'/icons/content-custom-tag.svg'} alt=""/>{template?'Шаблон':'Пользовательская'}</span>}>
+   <div className={`content-button-item${template?' is-template':''}${open&&buttonIndex===index?' is-current':''}`} data-button-index={index} onFocus={()=>setFocusedButton(index)} onBlur={()=>setFocusedButton(undefined)} onClick={event=>{if(!(event.target as Element).closest('button'))start(index);}}>
     <button type="button" className={live.label?`content-button content-button-${live.style}`:'content-button-empty'} onClick={()=>start(index)}>{live.label||'Добавить кнопку'}</button>
     <Tooltip title="Удалить кнопку"><button type="button" className="content-button-remove" aria-label={`Удалить кнопку ${index+1}`} onClick={()=>removeButton(index)}><img src="/icons/content-slot-delete.svg" alt=""/></button></Tooltip>
-   </div>;})}
-   {!attrs.buttons.length&&<Dropdown trigger={['click']} menu={{items:[{key:'custom',label:'Пользовательская',icon:<img src="/icons/content-custom-button.svg" alt=""/>},{key:'template',label:'Шаблон',icon:<img src="/icons/content-template-button.svg" alt=""/>}],onClick:({key})=>addButton(key as 'custom'|'template')}}><Button className="content-add-button" icon={<img src="/icons/content-slot-plus.svg" alt=""/>}>Добавить кнопку</Button></Dropdown>}</div>
-   <div className="content-slot-actions"><img className="content-slot-divider" src="/icons/content-slot-divider.svg" alt=""/><Popover trigger="click" open={alignOpen} onOpenChange={setAlignOpen} placement="bottomRight" content={<div className="content-alignment-menu"><strong>Настройка выравнивания <Tooltip title="Положение всех кнопок в строке"><QuestionCircleOutlined/></Tooltip></strong>{([{key:'left',label:'Выравнивание по левому краю',icon:<AlignLeftOutlined/>},{key:'center',label:'Выравнивание по центру',icon:<AlignCenterOutlined/>},{key:'right',label:'Выравнивание по правому краю',icon:<AlignRightOutlined/>}] as const).map(item=><button type="button" className={attrs.buttonAlign===item.key?'is-selected':''} key={item.key} onClick={()=>{updateAttributes({buttonAlign:item.key});setAlignOpen(false);}}>{item.icon}<span>{item.label}</span></button>)}</div>}><Tooltip title="Настройка выравнивания"><button type="button" aria-label="Настройка выравнивания"><img src="/icons/content-slot-settings.svg" alt=""/></button></Tooltip></Popover><Tooltip title="Удалить блок кнопок"><button type="button" aria-label="Удалить блок кнопок" onClick={()=>deleteNode()}><img src="/icons/content-slot-delete.svg" alt=""/></button></Tooltip></div>
+   </div></Popover>;})}
+   {!attrs.buttons.length&&(blogDirection
+    ? <Button className="content-add-button" icon={<img src="/icons/content-slot-plus.svg" alt=""/>} onClick={()=>addButton('custom')}>Добавить кнопку</Button>
+    : <Dropdown trigger={['click']} menu={{items:[{key:'custom',label:'Пользовательская',icon:<img src="/icons/content-custom-button.svg" alt=""/>},{key:'template',label:'Шаблон',icon:<img src="/icons/content-template-button.svg" alt=""/>}],onClick:({key})=>addButton(key as 'custom'|'template')}}><Button className="content-add-button" icon={<img src="/icons/content-slot-plus.svg" alt=""/>}>Добавить кнопку</Button></Dropdown>)}</div>
+   <div className="content-slot-actions"><img className="content-slot-divider" src="/icons/content-slot-divider.svg" alt=""/><Popover trigger="click" open={alignOpen} onOpenChange={setAlignOpen} placement="bottomRight" content={<div className="content-alignment-menu"><strong>Настройка выравнивания <Tooltip title={alignmentHint}><QuestionCircleOutlined tabIndex={0} aria-label="Правила выравнивания"/></Tooltip></strong>{([{key:'left',label:'Выравнивание по левому краю',icon:<AlignLeftOutlined/>},{key:'center',label:'Выравнивание по центру',icon:<AlignCenterOutlined/>},{key:'right',label:'Выравнивание по правому краю',icon:<AlignRightOutlined/>}] as const).filter(item=>!blogDirection||item.key!=='center').map(item=><button type="button" className={buttonAlignment===item.key?'is-selected':''} key={item.key} onClick={()=>{updateAttributes({buttonAlign:item.key});setAlignOpen(false);}}>{item.icon}<span>{item.label}</span></button>)}</div>}><Tooltip title="Настройка выравнивания"><button type="button" aria-label="Настройка выравнивания"><img src="/icons/content-slot-settings.svg" alt=""/></button></Tooltip></Popover><Tooltip title="Удалить блок кнопок"><button type="button" aria-label="Удалить блок кнопок" onClick={()=>deleteNode()}><img src="/icons/content-slot-delete.svg" alt=""/></button></Tooltip></div>
   </div>:<div className="content-text-slot">
    <div className="content-text-preview" role="button" tabIndex={0} aria-label={`Настроить ${kindActions[attrs.kind]}`} onClick={()=>start()} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();start();}}}>
     {attrs.kind==='attention'&&<><strong className={attrs.title?'':'is-placeholder'}>{attrs.title||'Введите заголовок'}</strong><span className={attrs.text?'':'is-placeholder'}>{attrs.text||'Введите текст'}</span></>}
