@@ -1,5 +1,5 @@
 import React, {useEffect, useId, useRef, useState, type ReactNode} from 'react';
-import {Button, Input, InputNumber, Segmented, Switch, Popover, Checkbox, Modal, Tooltip, Upload, Tabs, Select, Image as AntImage} from 'antd';
+import {Button, Input, InputNumber, Segmented, Switch, Popover, Checkbox, Modal, Tooltip, Upload, Tabs, Select, theme, Image as AntImage} from 'antd';
 import {icons} from './all-assets';
 import {panelAssets} from './panel-assets';
 import './panels.css';
@@ -50,7 +50,7 @@ export type SymbolPanelActions={insert:(symbol:string)=>boolean};
 const colorMenuItems:[ColorTool,string,string][]=[['color','Цвет текста','imgIconFontColorsOutlined'],['highlight','Цвет подчеркивания','imgIconHighlightOutlined'],['cellColor','Цвет фона ячейки','imgIconFormatPainterOutlined']];
 function ColorMenu({onSelect,hiddenTools=[]}:{onSelect:(tool:ColorTool)=>void;hiddenTools?:ConfigurableToolId[]}){return <div className="color-tool-menu">{colorMenuItems.filter(([tool])=>!hiddenTools.includes(tool)).map(([tool,label,icon])=><button key={tool} type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>onSelect(tool)}><img src={panelAssets['6716:89154'][icon]} alt=""/>{label}</button>)}</div>;}
 
-export function PanelTrigger({tool,children,disabled=false,value,onApply,listOptions,linkActions,searchActions,tableActions,imageActions,videoActions,imageMode='standard',seoImageActions,colorActions,symbolActions,hiddenTools=[]}:{tool:ToolId;children:ReactNode;disabled?:boolean;value?:string;onApply?:(value:string)=>void;listOptions?:ListStyle[];linkActions?:LinkPanelActions;searchActions?:SearchPanelActions;tableActions?:TablePanelActions;imageActions?:ImagePanelActions;videoActions?:VideoPanelActions;imageMode?:'standard'|'seo';seoImageActions?:SeoImageActions;colorActions?:ColorPanelActions;symbolActions?:SymbolPanelActions;hiddenTools?:ConfigurableToolId[]}){
+export function PanelTrigger({tool,children,disabled=false,inMenu=false,value,onApply,listOptions,linkActions,searchActions,tableActions,imageActions,videoActions,imageMode='standard',seoImageActions,colorActions,symbolActions,hiddenTools=[]}:{tool:ToolId;children:ReactNode;disabled?:boolean;inMenu?:boolean;value?:string;onApply?:(value:string)=>void;listOptions?:ListStyle[];linkActions?:LinkPanelActions;searchActions?:SearchPanelActions;tableActions?:TablePanelActions;imageActions?:ImagePanelActions;videoActions?:VideoPanelActions;imageMode?:'standard'|'seo';seoImageActions?:SeoImageActions;colorActions?:ColorPanelActions;symbolActions?:SymbolPanelActions;hiddenTools?:ConfigurableToolId[]}){
  const [open,setOpen]=useState(false);
  const [colorView,setColorView]=useState<ColorTool|null>(null);
  const holder=useRef<HTMLSpanElement>(null);
@@ -62,7 +62,12 @@ export function PanelTrigger({tool,children,disabled=false,value,onApply,listOpt
  },[open,tool]);
  useEffect(()=>{
   if(!open||tool==='link')return;
-  const dismiss=(event:MouseEvent)=>{const target=event.target;if(target instanceof Element&&!holder.current?.contains(target)&&!target.closest(`.panel-${tool}`))setOpen(false);};
+  const dismiss=(event:MouseEvent)=>{
+   const target=event.target;
+   if(!(target instanceof Element)||holder.current?.contains(target)||target.closest(`.panel-${tool}`))return;
+   if((tool==='textType'||tool==='font'||tool==='fontSize')&&target.closest('.format-options'))return;
+   setOpen(false);
+  };
   const dismissFromEditor=()=>setOpen(false);
   document.addEventListener('click',dismiss,true);
   document.addEventListener('editor-dismiss-popovers',dismissFromEditor);
@@ -70,7 +75,7 @@ export function PanelTrigger({tool,children,disabled=false,value,onApply,listOpt
  },[open,tool]);
  const colorTool=tool==='fillColor'?colorView:tool==='color'||tool==='highlight'||tool==='cellColor'?tool:null;
  const colorContent=colorTool?<div className={tool==='fillColor'?'color-tool-subpanel':''}>{tool==='fillColor'&&<button type="button" className="compact-back" onClick={()=>setColorView(null)}><span aria-hidden="true">‹</span>К выбору цвета</button>}<ColorPanel key={`${colorTool}-${open}`} tool={colorTool} value={colorActions?.state[colorTool]??null} deferred={tool==='fillColor'} onDone={close} onApply={(selected,color)=>colorActions?.apply(selected,color)}/></div>:<ColorMenu onSelect={setColorView} hiddenTools={hiddenTools}/>;
- return <Popover trigger="click" placement={tool==='image'&&imageMode==='seo'?'bottomRight':'bottom'} arrow={{pointAtCenter:true}} open={open&&!disabled} onOpenChange={next=>{if(next||tool!=='link')setOpen(next);if(!next)setColorView(null);}} destroyOnHidden overlayClassName={`editor-popover panel-${tool}`} content={<div role="dialog" aria-label={toolLabels[tool]} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close();}}}>{colorTool||tool==='fillColor'?colorContent:<PanelContent key={`${tool}-${value??''}-${imageMode}`} tool={tool} close={close} value={value} onApply={onApply} listOptions={listOptions} linkActions={linkActions} searchActions={searchActions} tableActions={tableActions} imageActions={imageActions} videoActions={videoActions} imageMode={imageMode} seoImageActions={seoImageActions} symbolActions={symbolActions}/>}</div>}><span ref={holder} className="panel-trigger" data-open={open&&!disabled} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setOpen(false);}}}>{children}</span></Popover>;
+ return <Popover trigger="click" placement={!inMenu&&tool==='image'&&imageMode==='seo'?'bottomRight':'bottom'} arrow={{pointAtCenter:true}} open={open&&!disabled} onOpenChange={next=>{if(next||tool!=='link')setOpen(next);if(!next)setColorView(null);}} destroyOnHidden overlayClassName={`editor-popover panel-${tool}`} content={<div role="dialog" aria-label={toolLabels[tool]} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close();}}}>{colorTool||tool==='fillColor'?colorContent:<PanelContent key={`${tool}-${value??''}-${imageMode}`} tool={tool} close={close} value={value} onApply={onApply} listOptions={listOptions} linkActions={linkActions} searchActions={searchActions} tableActions={tableActions} imageActions={imageActions} videoActions={videoActions} imageMode={imageMode} seoImageActions={seoImageActions} symbolActions={symbolActions}/>}</div>}><span ref={holder} className="panel-trigger" data-open={open&&!disabled} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setOpen(false);}}}>{children}</span></Popover>;
 }
 
 export function PanelField({label,placeholder='Введите',required=false,children}:{label?:string;placeholder?:string;required?:boolean;children?:ReactNode}){
@@ -80,11 +85,42 @@ export function PanelField({label,placeholder='Введите',required=false,ch
 function Footer({close,onAction,action='Применить',disabled=false}:{close:()=>void;onAction?:()=>void;action?:string;disabled?:boolean}){return <div className="panel-footer"><Button onMouseDown={event=>event.preventDefault()} onClick={close}>Отменить</Button><Button type="primary" onMouseDown={event=>event.preventDefault()} onClick={onAction} disabled={disabled}>{action}</Button></div>;}
 const Asset=({node,name,className='panel-icon'}:{node:string;name:string;className?:string})=><img className={className} src={panelAssets[node]?.[name]} alt=""/>;
 function CatalogFormatPanel({tool,close}:{tool:FormatTool;close:()=>void}){const [value,setValue]=useState(defaultFormat[tool]);return <FormatPanel tool={tool} value={value} onCancel={close} onApply={v=>{setValue(v);close();}}/>;}
-function MenuPanel({tool,value,onSelect,listOptions=['ordered','bullet']}:{tool:'alignment'|'list'|'more';value?:string;onSelect?:(value:string)=>void;listOptions?:ListStyle[]}){
- const rows=tool==='alignment'?[['imgIconAlignLeftOutlined1','Выравнивание по левому краю'],['imgIconAlignCenterOutlined','Выравнивание по центру'],['imgIconAlignRightOutlined','Выравнивание по правому краю'],['imgIconAlignJustifiedOutlined','Выравнивание по ширине']]:tool==='list'?[['imgIconOrderedListOutlined1','Нумерованный список'],['imgIconBarsOutlined','Маркированный список']]:[['imgIconBoldOutlined','Жирный текст'],['imgIconItalicOutlined','Курсивный текст'],['imgIconUnderlineOutlined','Подчеркнутый текст'],['imgIconStrikethroughOutlined','Зачеркнутый текст'],['imgIconClearOutlined','Очистка форматирования'],['imgIconFontColorsOutlined','Цвет текста'],['imgIconHighlightOutlined','Цвет подчеркивания'],['imgIconFormatPainterOutlined','Цвет фона ячейки']];
- const values=tool==='alignment'?['left','center','right','justify']:tool==='list'?['ordered','bullet']:rows.map((_,index)=>String(index));
- const node=tool==='alignment'?'6716:88967':tool==='list'?'6716:88984':'6716:89154';
- return <div className={`tool-panel menu-panel ${tool==='more'?'more-panel':''}`}>{tool!=='more'&&<h2>{tool==='list'?'Тип списка':'Выравнивание'}</h2>}<div className="panel-menu">{rows.map(([name,label],i)=>tool==='list'&&!listOptions.includes(values[i] as ListStyle)?null:<button type="button" key={name} className={`${tool==='more'&&i===5?'menu-divider ':''}${value===values[i]?'is-active':''}`} aria-pressed={tool==='more'?undefined:value===values[i]} onMouseDown={event=>event.preventDefault()} onClick={()=>onSelect?.(values[i])}><Asset node={node} name={name}/><span>{label}</span></button>)}</div></div>;
+export const alignmentMenuOptions=[
+ {value:'left',label:'Выравнивание по левому краю',icon:'IconAlignLeftOutlined'},
+ {value:'center',label:'Выравнивание по центру',icon:'IconAlignCenterOutlined'},
+ {value:'right',label:'Выравнивание по правому краю',icon:'IconAlignRightOutlined'},
+ {value:'justify',label:'Выравнивание по ширине',icon:'IconAlignJustifiedOutlined'},
+] as const;
+export const listMenuOptions=[
+ {value:'ordered',label:'Нумерованный список',icon:'IconOrderedListOutlined'},
+ {value:'bullet',label:'Маркированный список',icon:'IconBarsOutlined'},
+] as const;
+
+export function menuIcon(name:string){
+ return menuIconNames.has(name)?`/icons/menu-${name}.svg`:icons['img'+name];
+}
+
+const menuIconNames=new Set([
+ 'IconTextTypeOutlined','IconFontSizeOutlined','IconBgColorsOutlined','IconReplaceSearchOutlined','IconBoldOutlined','IconItalicOutlined','IconUnderlineOutlined','IconStrikethroughOutlined',
+ 'IconClearOutlined','IconFontColorsOutlined','IconHighlightOutlined','IconFormatPainterOutlined','IconAlignLeftOutlined',
+ 'IconAlignCenterOutlined','IconAlignRightOutlined','IconAlignJustifiedOutlined','IconOrderedListOutlined','IconBarsOutlined',
+ 'IconMenuUnfoldOutlined','IconMenuFoldOutlined','IconParagraphSpacingOutlined','LineHeight','IconLinkOutlined','IconAnchor',
+ 'IconTableOutlined','IconPictureOutlined','IconVideoCameraOutlined','IconCodeOutlined','IconSpecialCharacterOutlined',
+ 'IconCopyOutlined','IconSnippetsOutlined','IconScissorOutlined','IconActionBackOutlined','IconActionForwardOutlined',
+]);
+
+function ToolMenuIcon({src,disabled}:{src:string;disabled?:boolean}){
+ const {token}=theme.useToken();
+ return <span className="panel-icon tool-menu-icon" aria-hidden="true" style={{backgroundColor:disabled?token.colorTextDisabled:token.colorTextTertiary,maskImage:`url("${src}")`}}/>;
+}
+
+export function ToolMenuRow({icon,label,pressed,disabled,onClick,role}:{icon:string;label:string;pressed?:boolean;disabled?:boolean;onClick?:()=>void;role?:'menuitem'}){
+ return <button type="button" role={role} className="tool-menu-row" disabled={disabled} aria-pressed={pressed} onMouseDown={event=>event.preventDefault()} onClick={onClick}><ToolMenuIcon src={icon} disabled={disabled}/><span>{label}</span></button>;
+}
+
+function MenuPanel({tool,value,onSelect,listOptions=['ordered','bullet']}:{tool:'alignment'|'list';value?:string;onSelect?:(value:string)=>void;listOptions?:ListStyle[]}){
+ const rows=tool==='alignment'?alignmentMenuOptions:listMenuOptions.filter(row=>listOptions.includes(row.value));
+ return <div className="tool-panel menu-panel"><div className="panel-menu">{rows.map(row=><ToolMenuRow key={row.value} icon={menuIcon(row.icon)} label={row.label} pressed={value===row.value} onClick={()=>onSelect?.(row.value)}/>)}</div></div>;
 }
 function SpacingPanel({tool,value,close,onApply}:{tool:'paragraph'|'lineHeight';value?:string;close:()=>void;onApply?:(value:string)=>void}){
  const [draft,setDraft]=useState(value??'');
@@ -169,35 +205,6 @@ function AnchorPanel({close,actions}:{close:()=>void;actions?:LinkPanelActions})
  return <div className="tool-panel link-panel"><h2>Якорь</h2><PanelField label="Название" required><div className="link-combobox"><Input value={query} aria-label="Название" allowClear={{clearIcon:<img className="link-input-clear" src="/icons/c3be5.svg" alt=""/>}} onFocus={()=>setShowList(true)} onChange={event=>{setQuery(event.target.value);setSelectedId(undefined);setShowList(true);}} onPressEnter={query.trim()?submit:undefined}/>{showList&&filtered.length>0&&<LibraryRows entries={filtered} showAnchorIcon={false} onChoose={entry=>{setSelectedId(entry.id);setQuery(entry.label);setShowList(false);}} onEdit={entry=>{setEditing(entry as AnchorEntry);setQuery(entry.label);}} onDelete={del}/>}</div></PanelField><Footer close={close} onAction={submit} action="Добавить" disabled={!query.trim()}/></div>;
 }
 
-type CompactView='main'|'alignment'|'list'|'paragraph'|'lineHeight'|ColorTool;
-export function CompactToolsTrigger({children,disabled=false,inline,paragraph,colorActions,hiddenTools=[],onInlineAction,onParagraphAction}:{children:ReactNode;disabled?:boolean;inline:InlineFormat;paragraph:ParagraphFormat;colorActions?:ColorPanelActions;hiddenTools?:ConfigurableToolId[];onInlineAction:(tool:InlineTool)=>void;onParagraphAction:(tool:ParagraphTool,value?:string)=>void}){
- const [open,setOpen]=useState(false),[view,setView]=useState<CompactView>('main');
- const holder=useRef<HTMLSpanElement>(null);
- const close=()=>{setOpen(false);setView('main');};
- useEffect(()=>{
-  if(!open)return;
-  const dismiss=(event:MouseEvent)=>{const target=event.target;if(target instanceof Element&&!holder.current?.contains(target)&&!target.closest('.panel-more'))close();};
-  const dismissFromEditor=()=>close();
-  document.addEventListener('click',dismiss,true);
-  document.addEventListener('editor-dismiss-popovers',dismissFromEditor);
-  return()=>{document.removeEventListener('click',dismiss,true);document.removeEventListener('editor-dismiss-popovers',dismissFromEditor);};
- },[open]);
- const back=<button className="compact-back" type="button" onClick={()=>setView('main')}><span aria-hidden="true">‹</span>К инструментам</button>;
- const content=view==='alignment'?<div className="compact-subpanel">{back}<MenuPanel tool="alignment" value={paragraph.alignment} onSelect={value=>{onParagraphAction('alignment',value);close();}}/></div>
-  :view==='list'?<div className="compact-subpanel">{back}<MenuPanel tool="list" value={paragraph.list} listOptions={(['ordered','bullet'] as ListStyle[]).filter(value=>!hiddenTools.includes(value==='ordered'?'orderedList':'bulletList'))} onSelect={value=>{onParagraphAction('list',value);close();}}/></div>
-  :view==='paragraph'?<div className="compact-subpanel">{back}<SpacingPanel tool="paragraph" value={paragraph.lineSpacing} close={close} onApply={value=>onParagraphAction('lineSpacing',value)}/></div>
-  :view==='lineHeight'?<div className="compact-subpanel">{back}<SpacingPanel tool="lineHeight" value={paragraph.paragraphSpacing} close={close} onApply={value=>onParagraphAction('paragraphSpacing',value)}/></div>
-  :view==='color'||view==='highlight'||view==='cellColor'?<div className="color-tool-subpanel">{back}<ColorPanel key={view} tool={view} value={colorActions?.state[view]??null} onApply={(selected,color)=>colorActions?.apply(selected,color)}/></div>
-  :<CompactMain inline={inline} paragraph={paragraph} hiddenTools={hiddenTools} onInline={tool=>{onInlineAction(tool);if(tool==='clear')close();}} onParagraph={(tool,next)=>{if(next)setView(next);else{onParagraphAction(tool);close();}}} onColor={setView}/>;
- return <Popover trigger="click" placement="bottom" arrow={{pointAtCenter:true}} open={open&&!disabled} onOpenChange={next=>{setOpen(next);if(!next)setView('main');}} overlayClassName="editor-popover panel-more" content={<div role="dialog" aria-label="Дополнительные инструменты" onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();close();}}}>{content}</div>}><span ref={holder} className="panel-trigger" data-open={open&&!disabled}>{children}</span></Popover>;
-}
-
-function CompactMain({inline,paragraph,hiddenTools,onInline,onParagraph,onColor}:{inline:InlineFormat;paragraph:ParagraphFormat;hiddenTools:ConfigurableToolId[];onInline:(tool:InlineTool)=>void;onParagraph:(tool:ParagraphTool,next?:CompactView)=>void;onColor:(tool:ColorTool)=>void}){
- const inlineRows:[InlineTool,string,string][]=[['bold','IconBoldOutlined','Жирный текст'],['italic','IconItalicOutlined','Курсивный текст'],['underline','IconUnderlineOutlined','Подчеркнутый текст'],['strike','IconStrikethroughOutlined','Зачеркнутый текст'],['code','IconCodeOutlined','Код'],['clear','IconClearOutlined','Очистка форматирования']];
- const paragraphRows:[ParagraphTool,string,string,CompactView?][]=[['alignment','IconAlignLeftOutlined','Выравнивание','alignment'],['list','IconOrderedListOutlined','Список','list'],['shiftRight','IconMenuUnfoldOutlined','Сместить вправо'],['shiftLeft','IconMenuFoldOutlined','Сместить влево'],['lineSpacing','StateDefaultSizeDefault1','Межстрочное расстояние','paragraph'],['paragraphSpacing','StateDefaultSizeDefault','Расстояние между абзацами','lineHeight']];
- const paragraphToolId:Partial<Record<ParagraphTool,ConfigurableToolId>>={alignment:'alignment',lineSpacing:'paragraph',paragraphSpacing:'lineHeight'};
- return <div className="tool-panel menu-panel more-panel compact-tools"><div className="panel-menu">{inlineRows.map(([id,icon,label])=><button type="button" key={id} aria-pressed={id==='clear'?undefined:inline[id]} className={id!=='clear'&&inline[id]?'is-active':''} onMouseDown={event=>event.preventDefault()} onClick={()=>onInline(id)}><img className="panel-icon" src={icons['img'+icon]} alt=""/><span>{label}</span></button>)}{paragraphRows.filter(([id])=>id==='list'?!hiddenTools.includes('orderedList')||!hiddenTools.includes('bulletList'):!paragraphToolId[id]||!hiddenTools.includes(paragraphToolId[id]!)).map(([id,icon,label,next],index)=><button type="button" key={id} className={index===0?'menu-divider':''} disabled={id==='shiftRight'&&!paragraph.canShiftRight||id==='shiftLeft'&&!paragraph.canShiftLeft} onMouseDown={event=>event.preventDefault()} onClick={()=>onParagraph(id,next)}><img className="panel-icon" src={icons['img'+icon]} alt=""/><span>{label}</span>{next&&<span className="compact-chevron" aria-hidden="true">›</span>}</button>)}{colorMenuItems.filter(([id])=>!hiddenTools.includes(id)).map(([id,label,icon],index)=><button type="button" key={id} className={index===0?'menu-divider':''} onMouseDown={event=>event.preventDefault()} onClick={()=>onColor(id)}><img className="panel-icon" src={panelAssets['6716:89154'][icon]} alt=""/><span>{label}</span><span className="compact-chevron" aria-hidden="true">›</span></button>)}</div></div>;
-}
 const blankImage:EditorImageData={src:'',name:'',width:null,height:null,href:'',originalSize:false,layout:'break',align:'left'};
 const mediaAlignmentOptions:{value:ImageAlignment;label:string;icon:string;activeIcon:string}[]=[
  {value:'left',label:'По левому краю',icon:'/icons/794cb.svg',activeIcon:'/icons/794cb.svg'},
@@ -331,12 +338,15 @@ function SymbolPanel({close,actions}:{close:()=>void;actions?:SymbolPanelActions
 }
 
 export function PanelContent({tool,close,value,onApply,listOptions,linkActions,searchActions,tableActions,imageActions,videoActions,imageMode='standard',seoImageActions,symbolActions}:{tool:ToolId;close:()=>void;value?:string;onApply?:(value:string)=>void;listOptions?:ListStyle[];linkActions?:LinkPanelActions;searchActions?:SearchPanelActions;tableActions?:TablePanelActions;imageActions?:ImagePanelActions;videoActions?:VideoPanelActions;imageMode?:'standard'|'seo';seoImageActions?:SeoImageActions;symbolActions?:SymbolPanelActions}){
- if(tool==='textType'||tool==='font'||tool==='fontSize')return <CatalogFormatPanel tool={tool} close={close}/>;
+ if(tool==='textType'||tool==='font'||tool==='fontSize')return onApply
+  ? <FormatPanel tool={tool} value={value} onCancel={close} onApply={next=>{onApply(next);close();}}/>
+  : <CatalogFormatPanel tool={tool} close={close}/>;
  if(tool==='color'||tool==='highlight'||tool==='cellColor')return <ColorPanel tool={tool} value={null} onApply={()=>{}}/>;
  if(tool==='fillColor')return <ColorMenu onSelect={()=>{}}/>;
  if(tool==='link')return <LinkPanel close={close} actions={linkActions}/>;
  if(tool==='paragraph'||tool==='lineHeight')return <SpacingPanel tool={tool} value={value} close={close} onApply={onApply}/>;
- if(tool==='alignment'||tool==='list'||tool==='more')return <MenuPanel tool={tool} value={value} listOptions={listOptions} onSelect={selected=>{onApply?.(selected);if(onApply)close();}}/>;
+ if(tool==='more')return <AllToolsPreview/>;
+ if(tool==='alignment'||tool==='list')return <MenuPanel tool={tool} value={value} listOptions={listOptions} onSelect={selected=>{onApply?.(selected);if(onApply)close();}}/>;
  if(tool==='anchor')return <AnchorPanel close={close} actions={linkActions}/>;
  if(tool==='table')return <TablePanel close={close} actions={tableActions}/>;
  if(tool==='image')return imageMode==='seo'?<SeoImageChoice close={close} insert={seoImageActions?.insert}/>:<ImagePanel close={close} actions={imageActions}/>;
@@ -354,6 +364,21 @@ const catalogIcons:Partial<Record<ToolId,string>>={
  link:'IconLinkOutlined',anchor:'IconAnchor',table:'Icon',image:'IconPictureOutlined',seoImage:'IconPictureOutlined',video:'IconVideoCameraOutlined',content:'ContentPlus',code:'IconCodeOutlined',symbol:'IconSpecialCharacterOutlined',
  search:'IconReplaceSearchOutlined',copy:'IconCopyOutlined',paste:'IconSnippetsOutlined',cut:'IconScissorOutlined',undo:'IconActionBackOutlined',redo:'IconActionForwardOutlined',more:'IconMoreOutlined',
 };
+const menuIconAliases:Record<string,string>={Icon:'IconTableOutlined',StateDefaultSizeDefault1:'IconParagraphSpacingOutlined',StateDefaultSizeDefault:'LineHeight'};
+export function toolMenuIcon(tool:ToolId){
+ if(tool==='content')return '/icons/content-plus.svg';
+ const name=catalogIcons[tool];
+ return name?menuIcon(menuIconAliases[name]??name):'';
+}
+function AllToolsPreview(){
+ const order:ToolOrderItem[]=['textType','font','fontSize',...defaultToolOrder];
+ return <div className="tool-panel menu-panel more-panel"><div className="panel-menu">{order.map(item=>{
+  if(isToolCategory(item))return null;
+  if(isToolSeparator(item))return <hr className="tool-menu-divider" key={item}/>;
+  if(item==='alignment')return alignmentMenuOptions.map(option=><div className="tool-menu-row" key={option.value}><ToolMenuIcon src={menuIcon(option.icon)}/><span>{option.label}</span></div>);
+  return <div className="tool-menu-row" key={item}><ToolMenuIcon src={toolMenuIcon(item)}/><span>{toolLabels[item]}</span></div>;
+ })}</div></div>;
+}
 const previewTools=new Set<ToolId>(['textType','font','fontSize','color','highlight','cellColor','fillColor','alignment','list','paragraph','lineHeight','link','anchor','table','image','video','symbol','search','more']);
 function LibraryToolName({tool}:{tool:ToolId}){
  const label=toolLabels[tool],nameRef=useRef<HTMLSpanElement>(null);
